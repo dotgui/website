@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>.gui changelog</title>
+  <link>https://dotgui.org/changelog/</link>
+  <description>What shipped in the .gui format and its tools.</description>
+  <language>en</language>
+  <atom:link href="https://dotgui.org/changelog.xml" rel="self" type="application/rss+xml" />
+  <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+  <item>
+    <title>CLI 0.5: look and edit in small steps</title>
+    <link>https://dotgui.org/changelog/#cli-0-5-look-and-edit</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#cli-0-5-look-and-edit</guid>
+    <pubDate>Sun, 29 Nov 2026 12:00:00 GMT</pubDate>
+    <category>CLI</category>
+    <category>Kit</category>
+    <description>&lt;p&gt;&lt;code&gt;@dotgui/cli 0.5.0&lt;/code&gt; &lt;code&gt;@dotgui/kit 0.4.2&lt;/code&gt;&lt;/p&gt;&lt;p&gt;The CLI can now read and change one layer at a time, so an agent (or a person) edits a design without rewriting the whole file.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;Look:&lt;/strong&gt; &lt;code&gt;gui outline&lt;/code&gt;, &lt;code&gt;find&lt;/code&gt;, &lt;code&gt;inspect&lt;/code&gt;, &lt;code&gt;show&lt;/code&gt;, &lt;code&gt;map&lt;/code&gt; and &lt;code&gt;context&lt;/code&gt; answer "what is here" with short handles like &lt;code&gt;2.1&lt;/code&gt; instead of the full markup.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Edit:&lt;/strong&gt; &lt;code&gt;gui set&lt;/code&gt;, &lt;code&gt;text&lt;/code&gt;, &lt;code&gt;insert&lt;/code&gt;, &lt;code&gt;replace&lt;/code&gt;, &lt;code&gt;delete&lt;/code&gt;, &lt;code&gt;duplicate&lt;/code&gt;, &lt;code&gt;move&lt;/code&gt;, &lt;code&gt;wrap&lt;/code&gt; and &lt;code&gt;unwrap&lt;/code&gt; change layers in place; &lt;code&gt;gui apply&lt;/code&gt; runs several edits as one all-or-nothing batch.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;Refactor:&lt;/strong&gt; &lt;code&gt;gui tokenize&lt;/code&gt; turns a raw value into a token everywhere, &lt;code&gt;gui rename&lt;/code&gt; renames a token, style or component with every use, and &lt;code&gt;gui componentize&lt;/code&gt; turns layers into a component.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;What changed:&lt;/strong&gt; &lt;code&gt;gui diff&lt;/code&gt; summarises a change in a few lines ("Card: radius 8→12"), with &lt;code&gt;--raw&lt;/code&gt; for the line diff; &lt;code&gt;gui undo&lt;/code&gt; puts back the last edit on a folder.&lt;/li&gt;&lt;li&gt;The separate &lt;code&gt;gx&lt;/code&gt; tool is merged into &lt;code&gt;gui&lt;/code&gt;, so there is one command to learn.&lt;/li&gt;&lt;li&gt;&lt;code&gt;@dotgui/kit/edit&lt;/code&gt; and &lt;code&gt;@dotgui/kit/diff&lt;/code&gt; expose the same layer, token and diff operations as library calls.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://dotgui.org/cli"&gt;CLI docs&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Renderer 0.4.2: faster text</title>
+    <link>https://dotgui.org/changelog/#render-0-4-2-text</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#render-0-4-2-text</guid>
+    <pubDate>Fri, 27 Nov 2026 12:00:00 GMT</pubDate>
+    <category>Renderer</category>
+    <description>&lt;p&gt;&lt;code&gt;@dotgui/render 0.4.2&lt;/code&gt;&lt;/p&gt;&lt;p&gt;Text widths are measured once per layout instead of on every pass, which makes text-heavy screens noticeably faster to draw and to edit live.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Text measurement is cached across layout passes.&lt;/li&gt;&lt;li&gt;The renderer can report the lines a text layer wraps into, so tools can check for clipped or overflowing copy.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>One renderer everywhere</title>
+    <link>https://dotgui.org/changelog/#one-renderer</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#one-renderer</guid>
+    <pubDate>Mon, 23 Nov 2026 12:00:00 GMT</pubDate>
+    <category>Renderer</category>
+    <category>Kit</category>
+    <category>CLI</category>
+    <category>Embed</category>
+    <description>&lt;p&gt;&lt;code&gt;@dotgui/render 0.4.0&lt;/code&gt; &lt;code&gt;@dotgui/kit 0.4.1&lt;/code&gt; &lt;code&gt;@dotgui/embed 0.4.0&lt;/code&gt; &lt;code&gt;@dotgui/cli 0.4.0&lt;/code&gt;&lt;/p&gt;&lt;p&gt;Every tool now draws .gui files with the same native renderer, so a file looks identical in the CLI, on a website and in an agent's preview.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;@dotgui/render&lt;/code&gt; is published: the native renderer, compiled to WebAssembly, with a &lt;code&gt;&amp;lt;gui-canvas&amp;gt;&lt;/code&gt; element.&lt;/li&gt;&lt;li&gt;The old HTML renderer is deleted from the kit. There is one implementation of how a .gui file looks, not two that drift apart.&lt;/li&gt;&lt;li&gt;&lt;code&gt;&amp;lt;gui-embed&amp;gt;&lt;/code&gt; now draws through &lt;code&gt;&amp;lt;gui-canvas&amp;gt;&lt;/code&gt;.&lt;/li&gt;&lt;li&gt;&lt;code&gt;gui render&lt;/code&gt; rasterises with the native renderer.&lt;/li&gt;&lt;li&gt;&lt;code&gt;gui lint&lt;/code&gt; reads spec 0.4.4 and checks a screen against its library, so tokens and components defined in &lt;code&gt;library.guix&lt;/code&gt; count as defined.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://dotgui.org/embed"&gt;Embed docs&lt;/a&gt; · &lt;a href="https://dotgui.org/kit"&gt;Kit docs&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Format 0.4: libraries</title>
+    <link>https://dotgui.org/changelog/#format-0-4-libraries</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#format-0-4-libraries</guid>
+    <pubDate>Thu, 29 Oct 2026 12:00:00 GMT</pubDate>
+    <category>Format</category>
+    <category>Kit</category>
+    <category>Renderer</category>
+    <description>&lt;p&gt;&lt;code&gt;spec 0.4.1 to 0.4.4&lt;/code&gt; &lt;code&gt;@dotgui/kit 0.4.0&lt;/code&gt;&lt;/p&gt;&lt;p&gt;The 0.4 chapter is about design systems: a .gui package can be a folder, carry a library directory, describe its components, and link to a library that lives in another package.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;0.4.1, folder-form packages:&lt;/strong&gt; a &lt;code&gt;.gui&lt;/code&gt; can be a plain folder as well as a zip, so it diffs and merges cleanly in git.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.4.2, the library directory:&lt;/strong&gt; tokens, styles and components can be split across files in a &lt;code&gt;library/&lt;/code&gt; folder.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.4.3, description and template:&lt;/strong&gt; library items can say what they are for and offer a starting template, so an agent picks the right component.&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.4.4, linked libraries:&lt;/strong&gt; a screen can use a library from another package, the way a product file uses a shared design system.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0054-folder-form-packages.md"&gt;RFC-0054&lt;/a&gt; · &lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0055-library-directory.md"&gt;RFC-0055&lt;/a&gt; · &lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0057-describing-library-items.md"&gt;RFC-0057&lt;/a&gt; · &lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0056-linked-libraries.md"&gt;RFC-0056&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Format 0.3.1 to 0.3.11: one decision per release</title>
+    <link>https://dotgui.org/changelog/#format-0-3-point-releases</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#format-0-3-point-releases</guid>
+    <pubDate>Wed, 28 Oct 2026 12:00:00 GMT</pubDate>
+    <category>Format</category>
+    <category>Kit</category>
+    <category>Renderer</category>
+    <description>&lt;p&gt;&lt;code&gt;spec 0.3.1 to 0.3.11&lt;/code&gt;&lt;/p&gt;&lt;p&gt;The 0.3 chapter shipped as eleven point releases, one accepted RFC each, so what a file can contain is traceable to a single decision. A file declares its full point version and a reader that is too old refuses it honestly.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;strong&gt;0.3.1&lt;/strong&gt; the complete paint model (RFC-0024).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.2&lt;/strong&gt; multi-document packages: several screens sharing one &lt;code&gt;library.guix&lt;/code&gt; (RFC-0042).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.3&lt;/strong&gt; standalone &lt;code&gt;.guix&lt;/code&gt; files as a distribution form; &lt;code&gt;data:&lt;/code&gt; URIs are not allowed (RFC-0043).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.4&lt;/strong&gt; slots: components that take content (RFC-0044).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.5&lt;/strong&gt; typed component props, including props bound to &lt;code&gt;w&lt;/code&gt;, &lt;code&gt;h&lt;/code&gt;, &lt;code&gt;x&lt;/code&gt; and &lt;code&gt;y&lt;/code&gt; (RFC-0034).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.6&lt;/strong&gt; &lt;code&gt;platform&lt;/code&gt; and &lt;code&gt;source&lt;/code&gt; on &lt;code&gt;&amp;lt;gui&amp;gt;&lt;/code&gt; (RFC-0036).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.7&lt;/strong&gt; &lt;code&gt;id&lt;/code&gt; and opt-in &lt;code&gt;source-id&lt;/code&gt; on any node, and path targets for props (RFC-0046).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.8&lt;/strong&gt; &lt;code&gt;detached-from&lt;/code&gt;, recording which component a detached layer came from (RFC-0035).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.9&lt;/strong&gt; &lt;code&gt;rgb&lt;/code&gt;, &lt;code&gt;rgba&lt;/code&gt; and &lt;code&gt;oklch&lt;/code&gt; colours, and dimension rules (RFC-0033).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.10&lt;/strong&gt; &lt;code&gt;fill&lt;/code&gt; colours text; borders can be outlines (RFC-0022).&lt;/li&gt;&lt;li&gt;&lt;strong&gt;0.3.11&lt;/strong&gt; &lt;code&gt;clip&lt;/code&gt;, &lt;code&gt;clip-path&lt;/code&gt; shapes and &lt;code&gt;mask-src&lt;/code&gt; on containers (RFC-0028).&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://github.com/dotgui/core/tree/main/rfcs"&gt;RFC index&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Drafts for 0.5: describe, don't run</title>
+    <link>https://dotgui.org/changelog/#rfcs-0-5-drafts</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#rfcs-0-5-drafts</guid>
+    <pubDate>Mon, 19 Oct 2026 12:00:00 GMT</pubDate>
+    <category>Format</category>
+    <description>&lt;p&gt;A batch of draft RFCs sets the direction for 0.5: .gui describes how an interface looks, moves and connects, and stops short of becoming a runtime.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;RFC-0045 &lt;strong&gt;describe, don't run&lt;/strong&gt;: what .gui is for, and where it stops.&lt;/li&gt;&lt;li&gt;RFC-0048 &lt;strong&gt;motion&lt;/strong&gt;: how a design moves, written as a spec rather than code.&lt;/li&gt;&lt;li&gt;RFC-0049 &lt;strong&gt;connections&lt;/strong&gt;: which element leads where.&lt;/li&gt;&lt;li&gt;RFC-0050 &lt;strong&gt;screen and scroll&lt;/strong&gt;: screen size, scrolling regions and pinned edges.&lt;/li&gt;&lt;li&gt;RFC-0051 images with a source, RFC-0052 variant overrides, RFC-0053 a literal &lt;code&gt;$&lt;/code&gt; for prices in text.&lt;/li&gt;&lt;li&gt;RFC-0047, declared variant axes, was &lt;strong&gt;rejected&lt;/strong&gt; and the reasoning is kept in the log.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0045-describe-dont-run.md"&gt;RFC-0045&lt;/a&gt; · &lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0048-motion.md"&gt;RFC-0048&lt;/a&gt; · &lt;a href="https://github.com/dotgui/core/blob/main/rfcs/0049-connections.md"&gt;RFC-0049&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>A native renderer, written in Rust</title>
+    <link>https://dotgui.org/changelog/#native-renderer</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#native-renderer</guid>
+    <pubDate>Fri, 21 Aug 2026 12:00:00 GMT</pubDate>
+    <category>Renderer</category>
+    <description>&lt;p&gt;Work started on a native renderer with its own parser, layout and scene engines, built for pixel fidelity rather than approximating .gui through HTML and CSS.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Outlines, corner smoothing and the shadow shorthand.&lt;/li&gt;&lt;li&gt;Blend modes, isolation, filters, &lt;code&gt;z-index&lt;/code&gt; and effect styles.&lt;/li&gt;&lt;li&gt;&lt;code&gt;clip-path&lt;/code&gt;, image masks, mask children and fill styles.&lt;/li&gt;&lt;li&gt;Transforms, &lt;code&gt;aspect-ratio&lt;/code&gt;, font axes, image placement and &lt;code&gt;href&lt;/code&gt;.&lt;/li&gt;&lt;li&gt;Line-breaking control, text spacing, list markers, vertical alignment and baseline shift.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>gui.farm: a library of real .gui files</title>
+    <link>https://dotgui.org/changelog/#gui-farm</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#gui-farm</guid>
+    <pubDate>Sat, 15 Aug 2026 12:00:00 GMT</pubDate>
+    <category>gui.farm</category>
+    <description>&lt;p&gt;&lt;a href="https://gui.farm"&gt;gui.farm&lt;/a&gt; collects .gui screens by platform, colour and role, so people and agents can learn the format from real files.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Browse by platform, colour taxonomy and UI role, with search.&lt;/li&gt;&lt;li&gt;Every screen has a raw &lt;code&gt;design.guix&lt;/code&gt; URL that returns plain-text markup, with CORS enabled for tools.&lt;/li&gt;&lt;li&gt;A contributor workflow: submissions go to a human review queue before they are published.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://gui.farm"&gt;gui.farm&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Examples library on dotgui.org</title>
+    <link>https://dotgui.org/changelog/#site-examples</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#site-examples</guid>
+    <pubDate>Thu, 23 Jul 2026 12:00:00 GMT</pubDate>
+    <category>Website</category>
+    <description>&lt;p&gt;dotgui.org gained a browsable examples gallery: every example renders live and shows its full source, with a raw URL agents can read directly.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Each example page has a &lt;code&gt;/raw&lt;/code&gt; route that returns the markup as plain text.&lt;/li&gt;&lt;li&gt;The homepage shows a moving grid of real examples instead of static images.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://dotgui.org/examples"&gt;Examples&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Guides</title>
+    <link>https://dotgui.org/changelog/#site-guides</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#site-guides</guid>
+    <pubDate>Fri, 10 Jul 2026 12:00:00 GMT</pubDate>
+    <category>Website</category>
+    <description>&lt;p&gt;Comparisons and best practices for people evaluating .gui and for agents in the middle of a task.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Comparisons with CSS, HTML, Figma, screenshots and SVG.&lt;/li&gt;&lt;li&gt;Best practices for spacing, structure and prompting an agent to write a well-scored file.&lt;/li&gt;&lt;li&gt;Every guide is also in &lt;a href="https://dotgui.org/llms-full.txt"&gt;llms-full.txt&lt;/a&gt;.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://dotgui.org/guides"&gt;Guides&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>New dotgui.org</title>
+    <link>https://dotgui.org/changelog/#site-v3</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#site-v3</guid>
+    <pubDate>Sun, 05 Jul 2026 12:00:00 GMT</pubDate>
+    <category>Website</category>
+    <description>&lt;p&gt;A rebuilt website with a new visual theme, a spec reference generated from the format repo, and machine-readable docs.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;The spec reference is generated from &lt;code&gt;core/spec/spec.json&lt;/code&gt;, so it cannot drift from the format.&lt;/li&gt;&lt;li&gt;&lt;a href="https://dotgui.org/llms.txt"&gt;llms.txt&lt;/a&gt; and &lt;a href="https://dotgui.org/llms-full.txt"&gt;llms-full.txt&lt;/a&gt; give agents the whole spec and toolchain docs in one fetch.&lt;/li&gt;&lt;li&gt;FAQ moved to its own page.&lt;/li&gt;&lt;/ul&gt;</description>
+  </item>
+  <item>
+    <title>The toolchain on npm</title>
+    <link>https://dotgui.org/changelog/#npm-0-2</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#npm-0-2</guid>
+    <pubDate>Sat, 04 Jul 2026 12:00:00 GMT</pubDate>
+    <category>Kit</category>
+    <category>CLI</category>
+    <category>Embed</category>
+    <description>&lt;p&gt;&lt;code&gt;@dotgui/kit 0.2.1&lt;/code&gt; &lt;code&gt;@dotgui/cli 0.2.1&lt;/code&gt; &lt;code&gt;@dotgui/embed 0.2.0&lt;/code&gt;&lt;/p&gt;&lt;p&gt;The first public packages: the reference engine, the command-line tool and the browser embed.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;&lt;code&gt;@dotgui/kit&lt;/code&gt;: parser, validator, renderer and quality scorer in one deterministic, AI-free package.&lt;/li&gt;&lt;li&gt;&lt;code&gt;@dotgui/cli&lt;/code&gt;: read, write, lint, render and package .gui files; &lt;code&gt;gui setup&lt;/code&gt; installs the dotgui skill into AI agents.&lt;/li&gt;&lt;li&gt;&lt;code&gt;@dotgui/embed&lt;/code&gt;: render .gui files on any website with one script tag.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://dotgui.org/cli"&gt;CLI&lt;/a&gt; · &lt;a href="https://dotgui.org/kit"&gt;Kit&lt;/a&gt; · &lt;a href="https://dotgui.org/embed"&gt;Embed&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
+</channel>
+</rss>

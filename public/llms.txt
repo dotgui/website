@@ -27,6 +27,15 @@ Key facts:
 - [@dotgui/embed](https://dotgui.org/embed/): render .gui files on any website with one CDN script
 - [Figma plugin](https://dotgui.org/figma/): export any Figma layer as a .gui file
 
+## Changelog
+
+- [Changelog](https://dotgui.org/changelog/): what shipped in the format and its tools, newest first ([markdown](https://dotgui.org/changelog.md), [RSS](https://dotgui.org/changelog.xml))
+- 2026-11-29: [CLI 0.5: look and edit in small steps](https://dotgui.org/changelog/#cli-0-5-look-and-edit)
+- 2026-11-27: [Renderer 0.4.2: faster text](https://dotgui.org/changelog/#render-0-4-2-text)
+- 2026-11-23: [One renderer everywhere](https://dotgui.org/changelog/#one-renderer)
+- 2026-10-29: [Format 0.4: libraries](https://dotgui.org/changelog/#format-0-4-libraries)
+- 2026-10-28: [Format 0.3.1 to 0.3.11: one decision per release](https://dotgui.org/changelog/#format-0-3-point-releases)
+
 ## Guides
 
 - [.gui vs CSS: a file format vs a styling language](https://dotgui.org/guides/vs-css/): CSS styles a document that already exists somewhere else. .gui is the document: structure, layout, and appearance in one file, with no cascade to fight.
@@ -43,7 +52,7 @@ Key facts:
 - [.gui is not a runtime: it’s a file you open and see](https://dotgui.org/guides/not-a-runtime/): The most common misread is that .gui is another framework you have to set up and run. It isn’t. Like an image, a .gui file stands on its own: you open it and see the interface, with no runtime required.
 - [What problem does .gui actually solve?](https://dotgui.org/guides/what-problem/): The honest version: .gui isn’t trying to replace HTML, CSS, or your design tool. It adds one missing thing: a portable, throwaway design layer for the AI era.
 - [Does .gui store layout intent or fixed pixels?](https://dotgui.org/guides/intent-vs-geometry/): The question that decides whether a UI format is worth having: does it record where things landed, or the rules that put them there? .gui stores intent, which is also its hardest spec problem.
-- [Versioning, interactivity, and the conformance corpus](https://dotgui.org/guides/roadmap/): Where the format is (v0.2), where it’s going (v1.0 visual completeness, v2.0 motion), and the honest answer to "the ecosystem is the existential question."
+- [Versioning, interactivity, and the conformance corpus](https://dotgui.org/guides/roadmap/): Where the format is (0.4.4, libraries), what comes next (0.5, motion and connections), why 1.0 is a bar and not a date, and the honest answer to "the ecosystem is the existential question."
 - [.gui vs XAML, QML, and GTK .ui: interchange, not a runtime](https://dotgui.org/guides/vs-xaml/): The most common reaction to .gui is "isn’t this just XAML?" It has the same markup shape and a different job: those are UI languages bound to a runtime; .gui is a portable target that can emit them.
 - [.gui vs React and Vue: a file format, not a UI framework](https://dotgui.org/guides/vs-react-vue/): A question that comes up fast: "why is the dotgui site built in Vue, not .gui?" Because .gui isn’t a framework you deploy; it’s the design the framework gets built from. Here’s the distinction.
 - [Handoff, pixel-perfection, and your component library](https://dotgui.org/guides/handoff-and-fidelity/): The fair developer objection: "a designer sends me a .gui, AI interprets it, it won’t be pixel-perfect, and it won’t map to our internal components." True, and not what .gui is claiming to do.

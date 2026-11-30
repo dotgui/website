@@ -55,7 +55,7 @@ export default defineNuxtConfig({
   nitro: {
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/spec', '/spec/roles', '/spec/quality', '/cli', '/kit', '/embed', '/figma', '/faq', '/guides', '/examples', ...specRoutes, ...guideRoutes, ...exampleRoutes, ...exampleRawRoutes]
+      routes: ['/', '/spec', '/spec/roles', '/spec/quality', '/cli', '/kit', '/embed', '/figma', '/faq', '/guides', '/changelog', '/examples', ...specRoutes, ...guideRoutes, ...exampleRoutes, ...exampleRawRoutes]
     }
   },
   vue: {
@@ -75,6 +75,7 @@ export default defineNuxtConfig({
     '/figma': { prerender: true },
     '/faq': { prerender: true },
     '/guides': { prerender: true },
+    '/changelog': { prerender: true },
     '/guides/**': { prerender: true },
     '/examples': { prerender: true },
     '/examples/**': { prerender: true },

@@ -20,7 +20,7 @@ The canonical specification and type definitions for the `.gui` format.
 
 Like `.svg`, a `.gui` file is human-readable XML you can open in any text editor. Like `.svg`, it is portable — it doesn't belong to any one tool. Unlike `.svg`, it is built specifically for UI: layouts, components, tokens, screens. Not shapes.
 
-A `.gui` file is a **package** (a zip with a manifest), not a bare XML file. This is a deliberate decision: real UIs have assets — images, fonts, icons. Encoding those as base64 inside the XML would be a token-killer for AI pipelines and a readability nightmare for humans. The package format keeps assets separate and the markup clean.
+A `.gui` file is a **package** (a zip), not a bare XML file. This is a deliberate decision: real UIs have assets — images, fonts, icons. Encoding those as base64 inside the XML would be a token-killer for AI pipelines and a readability nightmare for humans. The package format keeps assets separate and the markup clean.
 
 ---
 
@@ -131,17 +131,17 @@ The spec in [`spec/DOTGUI.md`](spec/DOTGUI.md) is the normative reference. RFCs 
 ## Quick look
 
 ```xml
-<gui version="0.2" name="Profile">
+<gui version="0.4.4" name="Profile">
   <tokens>
     <color name="primary" value="#007AFF" />
     <number name="radius-card" value="12" />
   </tokens>
   <col fill="#F2F2F7" gap="16" p="24">
     <row gap="12" fill="#FFFFFF" radius="$radius-card" p="16">
-      <img src="$avatar" w="48" h="48" radius="24" fit="cover" />
+      <img src="assets/avatar.webp" w="48" h="48" radius="24" fit="cover" />
       <col gap="4">
-        <text value="Jane Smith" font-family="Inter" font-size="17" font-weight="600" color="#1C1C1E" />
-        <text value="@janesmith" font-family="Inter" font-size="14" font-weight="400" color="#6E6E73" />
+        <text value="Jane Smith" font-family="Inter" font-size="17" font-weight="600" fill="#1C1C1E" />
+        <text value="@janesmith" font-family="Inter" font-size="14" font-weight="400" fill="#6E6E73" />
       </col>
     </row>
   </col>
@@ -155,19 +155,23 @@ The spec in [`spec/DOTGUI.md`](spec/DOTGUI.md) is the normative reference. RFCs 
 Every `.gui` file declares which version of the spec it targets:
 
 ```xml
-<gui version="0.2" name="Checkout">
+<gui version="0.4.4" name="Checkout">
   ...
 </gui>
 ```
 
-`version="0.2"` is the current working version. v1.0 is the planned first public stable release.
+`version="0.4.4"` is the current version. A file declares the full point version, because each point release is one RFC (see the [RFC index](rfcs/README.md#format-versions)). Minor versions keep incrementing pre-1.0 as breaking changes land — v1.0 is a bar (the format is solid and stops moving), not a fixed next step.
 
 | Version | Status | Notes |
 |---|---|---|
 | `0.1` | Stable | Initial format design. XML over JSON, package format, token system, layout sugar tags, component/instance system. |
-| `0.2` | Current (in progress) | Layout API overhaul: unified sizing, 9-point align, gap/padding model, absolute children, complete paint and stroke model, text fidelity, effects, vector shapes, assets, grid system, component prop types. Also lands the `role=` semantic vocabulary and the CCAC quality-scoring model. |
+| `0.2` | Stable | Layout API overhaul: unified sizing, 9-point align, gap/padding model, absolute children. Also lands the `role=` semantic vocabulary and the CCAC quality-scoring model. |
+| `0.3` | Stable (`0.3.11`) | Vocabulary and primitives, complete visual-export fidelity, grid system, component prop types, provenance — and the package model ([RFC-0042](rfcs/0042-multi-document-packages.md) multi-document packages, [RFC-0043](rfcs/0043-standalone-guix.md) standalone `.guix`, [RFC-0044](rfcs/0044-slots.md) slots). |
+| `0.4` | Current (`0.4.4`) | Libraries: folder-form packages ([RFC-0054](rfcs/0054-folder-form-packages.md)), the library directory ([RFC-0055](rfcs/0055-library-directory.md)), describing library items ([RFC-0057](rfcs/0057-describing-library-items.md)), linked libraries ([RFC-0056](rfcs/0056-linked-libraries.md)). |
+| `0.5` | Next | Describe, don't run: motion, connections, screen and scroll ([RFC-0045](rfcs/0045-describe-dont-run.md), [RFC-0048](rfcs/0048-motion.md), [RFC-0049](rfcs/0049-connections.md), [RFC-0050](rfcs/0050-screen-and-scroll.md)). |
+| `0.n` | As needed | Pre-1.0 breaking changes are free. Versions keep incrementing until the format is proven solid. |
 | `1.0` | Planned | First public stable release. Full design-tool layer coverage. Semver applies from this point. |
-| `2.0` | Future | Scroll, overlays, runtime interactions. |
+| `2.0` | Future | Runtime interactions — running them, not just describing them (see [RFC-0045](rfcs/0045-describe-dont-run.md)). |
 
 ---
 
@@ -305,6 +309,48 @@ Each stage has a single, well-defined responsibility. The extractor doesn't opti
 
 Internally, a `.gui` file is a ZIP package. The markup lives inside as `design.guix` — but that is an implementation detail, never surfaced to the outside. A program that needs to distinguish a package from a raw markup string uses magic bytes: ZIP starts with `PK`, markup starts with `<`.
 
+A package may also be a **directory whose name ends in `.gui`**, holding exactly the same entries ([RFC-0054](../rfcs/0054-folder-form-packages.md)). The ZIP is the form a package is sent in; the directory is the form it is worked on, by an editor, an agent or version control. Converting between them changes no byte. A package is its documents, `library.guix`, `preview.webp` and `assets/` — anything else, and any name starting with `.`, is ignored and reported. Symbolic links, paths that leave the package, and two paths differing only in case or Unicode normalization are errors.
+
+The package library may be one file, `library.guix`, or a directory, `library/`, whose `.guix` files together form the one library — never both ([RFC-0055](../rfcs/0055-library-directory.md)). Subfolders are organisation only, a name declared in two library files is an error naming both, and every file in a package with `library/` declares 0.4.2 or higher. The recommended layout is `library/tokens.guix`, `library/styles.guix` and one `library/components/<name>.guix` per component.
+
+### Multi-document packages
+
+A package may carry one document or many ([RFC-0042](../rfcs/0042-multi-document-packages.md)). **One `.guix` document is exactly one screen, with exactly one root layout node**; everything else is container structure.
+
+```
+onboarding.gui
+├── 01-welcome.guix
+├── 02-signup.guix
+├── 03-verify.guix
+├── library.guix          ← optional: shared declarations
+├── preview.webp          ← contact sheet of the documents in order
+└── assets/
+    └── logo.svg
+```
+
+- Documents sit flat at the package root. One is single-document, more than one is multi-document; a consumer lists the package to find out. `design.guix` is the conventional name for a single document, not a reserved one.
+- Order is the lexical sort of the filenames, so prefix them where order matters.
+- `library.guix` (or `library/`) is the one reserved name and never a screen. Everything above its layout root is shared with every document; its own layout root is local and makes a natural style guide.
+- Resolution is implicit: a name a document does not declare resolves to the library. A name found in neither is an error, and redeclaring a library name is an error, not an override.
+- `assets/` is shared at the package root and deduplicated across documents.
+- Every document in a multi-document package declares `0.3` or higher.
+
+### Standalone `.guix`
+
+A bare `.guix` document is a first-class distribution form ([RFC-0043](../rfcs/0043-standalone-guix.md)). The package is for handing a design to someone; the standalone document is for serving one screen at a URL, where an agent can `GET` and read it.
+
+| | `.gui` package | standalone `.guix` |
+|---|---|---|
+| Contains | documents, library, assets, preview | one document |
+| Screens | one or many | exactly one |
+| Assets | local, in `assets/` | absolute URLs only |
+| Offline | yes | no, assets are fetched |
+
+- A standalone document may not reference a local asset path: `src="assets/hero.webp"` is an error there, not a missing image.
+- **`data:` URIs are never an asset reference**, in a package or standalone, at any size. (A host program may still hand a renderer a pre-resolved asset map at runtime.)
+- There is no flag and no preview. A document that declares everything it uses and references only absolute URLs is standalone.
+- It becomes a package when it needs a local asset or a second screen. It declares `0.3` or higher.
+
 ### Package Structure
 
 ```
@@ -323,7 +369,7 @@ The `preview.webp` is not decoration — it is the face of the file. Before any 
 The root element is `<gui>`. Everything else is a child.
 
 ```xml
-<gui version="0.2" name="Checkout">
+<gui version="0.4.4" name="Checkout">
   <tokens>
     <color name="primary" value="#007AFF" />
     <number name="space-md" value="16" />
@@ -344,8 +390,12 @@ The root element is `<gui>`. Everything else is a child.
 
 | Attr | Description |
 |---|---|
-| `version` | Spec version (`0.2`) |
+| `version` | Spec version: a chapter (`0.4`) or a point in it (`0.4.4`). Consumers refuse a version newer than they read. |
 | `name` | Screen or layer name |
+| `platform` | Intended platform: `ios`, `android`, `web`, `desktop`, … Describes intent only ([RFC-0036](../rfcs/0036-gui-meta-block.md)) |
+| `source` | The tool that exported the file; exporters only ([RFC-0036](../rfcs/0036-gui-meta-block.md)) |
+| `uid` / `release` | A library package's identity and release ([RFC-0056](../rfcs/0056-linked-libraries.md)) |
+| `template` | This document is a starting point to copy, not a screen to ship ([RFC-0057](../rfcs/0057-describing-library-items.md)) |
 
 ### Root Canvas
 
@@ -357,6 +407,20 @@ The first layout tag under `<gui>` defines the canvas. Two patterns:
 | `<frame w="390" h="844">` | Fixed artboard, Figma export | required |
 
 `<frame>` children are absolutely positioned. `<col>` children flow vertically. Default to `<col>` — it cannot clip content.
+
+### Colors and dimensions
+
+A color is written in one of three notations, everywhere a color goes — fills, strokes, borders, shadows, gradient stops, tokens and fill styles ([RFC-0033](../rfcs/0033-color-and-dimension-units.md)):
+
+| Notation | Example | For |
+|---|---|---|
+| Hex | `#FF0000` / `#FF000080` | Opaque colors; the default |
+| `rgba()` | `rgba(255, 0, 0, 0.5)` | A color with opacity |
+| `oklch()` | `oklch(0.6 0.2 250 / 0.5)` | Wide-gamut color, stored as written |
+
+`rgb()` is drawn for existing exports but is not part of the format; write hex. `fill` colors every node — a frame's background, a text's glyphs — and `border` outlines it; there is no `color` on text and no `stroke` attribute ([RFC-0022](../rfcs/0022-fill-and-border.md)). Named colors, `hsl()` and 3-digit hex are not accepted.
+
+A dimension is a bare number in pixels. Sizes — `w`, `h`, `min-width`, `max-width`, `min-height`, `max-height` — may also be a share of the parent: `w="50%"`. There is no `px` suffix, `rem`, `vw`/`vh` or `calc()`. Grid track lists (`cols`, `rows`) keep their own syntax.
 
 ### Tokens
 
@@ -462,6 +526,26 @@ appearances side by side in one pass.
 **To make a value themeable, it must be a token.** Per-mode values live only on
 token definitions in `<tokens>`; an inline literal is static across modes — the
 same rule as Figma, where only variable-bound properties change between modes.
+
+### Linked libraries
+
+A `<library>` block holds declarations copied from another `.gui` package and records where they came from: `name`, the library's `uid`, the `release` they were taken from, an optional `src` to find it again, and the `source` tool its `source-id`s read against ([RFC-0056](../rfcs/0056-linked-libraries.md)). Its children are ordinary declaration blocks and resolve as if written directly; a renderer never fetches `src`, so the package renders offline exactly as before. Names stay unique across the package, an identical mode axis may repeat, blocks do not nest, and a document with one declares 0.4.4 or higher. A package used as a library declares `uid` and `release` on the root of the file that holds its library part.
+
+```xml
+<library name="acme-ds" uid="7f3e9a1c-…" release="1.4.0" src="../libraries/acme-ds.gui" source="figma">
+  <tokens><color name="primary" value="#3B5BFD" /></tokens>
+</library>
+```
+
+### Descriptions and templates
+
+A library item may say what it is for: `description` on a component, component set, variant, token or style — plain text, one or two sentences, never rendered ([RFC-0057](../rfcs/0057-describing-library-items.md)). An exporter copies the source tool's description verbatim and never writes one of its own.
+
+```xml
+<color name="primary" value="#3B5BFD" description="Brand colour for the single main action on a screen. Not for links." />
+```
+
+`template` on a document's `<gui>` marks it as a starting point to copy rather than a screen to ship. It changes nothing on screen, and `library.guix` or a `library/` file cannot be one.
 
 ### Styles
 
@@ -725,11 +809,35 @@ When an instance overrides more than 75% of the component body's layers (minimum
 
 ---
 
-#### Id generation
+#### Ids, paths and source ids
 
-Every node inside a component body gets `id` = its layer name sanitized to lowercase kebab-case (`"Button Label"` → `id="button-label"`). Duplicates are suffixed: first `"Icon"` → `id="icon"`, second → `id="icon-2"`, and so on.
+Any node may carry `id`, and a node something points at must ([RFC-0046](../rfcs/0046-identity-and-source-ids.md)). A node nothing points at should not carry one.
 
-`target` on a `<prop>` is a direct id reference — find the layer with that id in the component body and apply the prop value to it.
+- **Format:** lowercase kebab-case beginning with a letter — `[a-z][a-z0-9-]*`. An exporter generates it from the layer name (`"Button Label"` → `id="button-label"`), suffixing `-2`, `-3` on collision, and only on nodes that need one.
+- **Scopes:** the screen tree of each document is one scope; each component and variant body is its own. Ids are unique within a scope. Slot content belongs to the scope that wrote it. Component and component-set ids are unique across the whole package.
+- **`target`** on a `<prop>` names an id in the component body, or a **path** through instances in it: `tab-1/label` is the node `label` inside the instance `tab-1`. Every segment but the last must be an `<instance>` id; the next segment is read in that instance's component body. A target that does not resolve is an error.
+
+```xml
+<component id="comp-tabbar">
+  <props>
+    <prop name="first-label" type="string" target="tab-1/label" />
+  </props>
+  <row gap="8">
+    <instance id="tab-1" component="comp-tab-item" />
+    <instance id="tab-2" component="comp-tab-item" />
+  </row>
+</component>
+```
+
+`source-id` is the source tool's own handle for a node, read against `source` on the `<gui>` root. It is optional and written by exporters only, for exports meant to round-trip; the format never parses it, and a document with any `source-id` must declare `source`. What each tool writes is in [SOURCES.md](SOURCES.md).
+
+`detached-from` on a layout container (`frame`, `stack`, `row`, `col`, `grid`, `group`) names the component it was detached from — an instance an exporter could not keep as one because it was overridden too heavily ([RFC-0035](../rfcs/0035-detached-from.md)). It holds a component or variant id declared in the document or its library and must resolve; it changes nothing on screen. A `slot-accept` that names the component accepts the detached container. `component` is valid only on `<instance>`.
+
+```xml
+<col detached-from="comp-heading-green" name="Heading">
+  <text value="Search engine optimization" />
+</col>
+```
 
 ### Layout Tags
 
@@ -959,7 +1067,7 @@ No layout behavior. Children are absolutely positioned relative to the group ori
 </group>
 ```
 
-When the first child of a Figma group is a mask node, the plugin extracts the mask shape as an SVG asset and hoists it onto the `<group>` tag as `mask-src` / `mask-x` / `mask-y` / `mask-width` / `mask-height`. The mask child is excluded from the rendered children.
+A mask is `mask-src` on a layout container — `frame`, `stack`, `row`, `col`, `grid` or `group` — and masks everything the container draws ([RFC-0028](../rfcs/0028-clipping-and-masks.md)). An exporter turns a design tool's mask layer into an SVG or raster asset and writes it there; the mask layer itself is not written.
 
 ```xml
 <group x="0" y="0" w="390" h="200"
@@ -970,9 +1078,13 @@ When the first child of a Figma group is a mask node, the plugin extracts the ma
 
 | Attr | Notes |
 |---|---|
-| `mask-src` | Asset path (`assets/...`) for the SVG mask shape |
-| `mask-x` / `mask-y` | Position of the mask relative to the group origin |
-| `mask-width` / `mask-height` | Dimensions of the mask |
+| `mask-src` | The mask: an SVG or raster asset |
+| `mask-x` / `mask-y` | Position of the mask relative to the container; default `0` |
+| `mask-width` / `mask-height` | Size of the mask; default the container's size |
+| `mask-mode` | `alpha` (default) or `luminance` |
+| `mask-invert` | Presence flag: cut the shape out instead of keeping it |
+
+The other attributes mean nothing without `mask-src`. `clip` clips children to the box and its radius; `clip-path` clips to a shape — `inset()`, `circle()`, `ellipse()` or `polygon()`, with `%` of the node's box. There is no `mask` flag on a child, no `mask-composite`, and no `path()` or `url()` in `clip-path`.
 
 ### Content Tags
 
@@ -1188,7 +1300,6 @@ These apply to all layout, content, and geometry nodes:
 | `name` | string | Figma layer name |
 | `opacity` | `0`–`1` | Omitted when `1` |
 | `blend` | `multiply`, `screen`, `overlay`, `darken`, `lighten`, `linear-burn`, `linear-dodge`, ... | Omitted when `normal` or `pass-through` |
-| `mask` | boolean presence | Alpha mask for subsequent siblings |
 | `rotation` | degrees | Omitted when `0` |
 | `constraint-h` | `right`, `center`, `scale`, `stretch` | `left` is default, omitted |
 | `constraint-v` | `bottom`, `center`, `scale`, `stretch` | `top` is default, omitted |
@@ -1218,7 +1329,7 @@ These apply to all layout, content, and geometry nodes:
 
 **Boolean presence convention**
 
-Bare attributes without a value are treated as `true`. `<frame clip>` = `<frame clip="true">`. Applies to: `clip`, `mask`, `wrap`, `abs`, `truncate`, `reverse-z`.
+Bare attributes without a value are treated as `true`. `<frame clip>` = `<frame clip="true">`. Applies to: `clip`, `mask-invert`, `wrap`, `abs`, `truncate`, `reverse-z`.
 
 
 ---
@@ -1288,31 +1399,23 @@ Each rule lives in its own TypeScript file under `gui-optimizer/src/rules/`. The
 
 Adding, removing, or reordering rules is a one-line change in `index.ts`.
 
-### dotgui-render
+### @dotgui/render
 
-A standalone TypeScript library with zero dependencies. Takes a `.gui` document string and renders it into a live DOM container.
+The renderer: `.gui` drawn by Rust ([dotgui/render](https://github.com/dotgui/render)), compiled to WebAssembly for Node and the browser. Every tool (the CLI, `@dotgui/embed`, agent previews) draws with it, so a file looks the same everywhere. It reads packages and bare `.guix` alike, every document in a package, and refuses a version newer than it reads.
 
-```typescript
-import { render } from 'dotgui-render'
-
-const setZoom = render(guiCode, containerEl)
-setZoom?.(1)   // fit to container
-setZoom?.(2)   // 2× zoom
+```js
+// Node / Bun: rasterize
+import { screenshot } from '@dotgui/render/node'
+const { image } = await screenshot(guiBytes, { format: 'webp', scale: 2 })
 ```
 
-With a pre-built asset map (package caller resolves `assets/` paths to data URLs before passing in):
-
-```typescript
-const assetMap = {
-  'assets/hero.webp': 'data:image/webp;base64,...',
-  'assets/logo.svg': 'data:image/svg+xml;base64,...',
-}
-render(guiCode, containerEl, assetMap)
+```html
+<!-- Browser: draw live -->
+<script type="module">import '@dotgui/render/canvas'</script>
+<gui-canvas src="checkout.gui"></gui-canvas>
 ```
 
-The renderer handles: auto-layout (flex and grid), absolute positioning, gradients, shadows, blur effects, blend modes, image fills with crop/fit modes, raster and SVG assets via `<img>`, `<rect>` / `<ellipse>` / `<line>` geometry tags, ordered border stacks (including per-side borders), mixed-style text, font loading (Google Fonts), and zoom via CSS `zoom`. Text rendering includes variable font axes (`font-variation-settings`), OpenType features (`font-feature-settings`), baseline shift, decoration color/style/thickness, list markers, and overflow control.
-
-Returns a zoom setter or `null` if parsing fails.
+`<gui-canvas>` draws in a shared worker and lays a transparent layer of the document's text, image `alt`s and `role=`s over the canvas, so screen readers, find-in-page and search engines read what it shows. Modes switch with `el.mode = { theme: 'dark' }`.
 
 ---
 
@@ -1352,26 +1455,20 @@ The optimizer's job is structural cleanup, not interpretation. Interpretation is
 
 ---
 
-## What's in v1.0
+## Versions
 
-- `.gui` format spec with full Figma layer coverage
-- Figma plugin for export
-- `dotgui-render` renderer (TypeScript, zero deps)
-- `gui-optimizer` with 21 rules across 8 passes
-- Inline and packaged export formats
-- Asset deduplication and WebP conversion
-- `<component>`, `<component-set>`, and `<instance>` — component definitions and reuse
+The format grows one chapter per minor version and one accepted RFC per point release; the full ladder and every decision, including the rejected ones, live in [rfcs/README.md](../rfcs/README.md).
 
-## Deferred to v2
+| Version | Chapter | Status |
+|---|---|---|
+| 0.1 | Initial format design | shipped |
+| 0.2 | Layout API overhaul | shipped |
+| 0.3 | Vocabulary, visual fidelity, grid, components, package model | shipped (0.3.11) |
+| 0.4 | Libraries: folders, split libraries, linking | shipped (0.4.4) |
+| 0.5 | Describe, don't run: motion and connections | next |
+| 1.0 | First stable release | when the format is solid |
 
-- `<scroll>` — scrollable containers
-- `<overlay>` / `<sheet>` — modal and bottom sheet layers
-- Semantic roles — `role="button|input|nav"`
-- ~~Named text style tokens~~ *(shipped in v1)*
-- Interactions and prototyping metadata
-- Platform and theme variants on root
-- W3C composite token types — `shadow`, `typography`, `border`
-- `gui-optimizer` style token resolution in the renderer (rule-08)
+1.0 is a bar, not a date: the format stays pre-1.0 until it describes what designers need and its conformance fixtures are solid.
 
 
 ---
@@ -1382,14 +1479,14 @@ The optimizer's job is structural cleanup, not interpretation. Interpretation is
 
 # .gui Element Reference
 
-Format version `0.2`. This reference is generated from the canonical spec — every element, attribute, type, and constraint is extracted from `kit/src/schema/types.ts`. For rationale and design philosophy, see [DOTGUI.md](DOTGUI.md).
+Format version `0.4.4`. This reference is generated from the canonical spec — every element, attribute, type, and constraint is extracted from `kit/src/schema/types.ts`. For rationale and design philosophy, see [DOTGUI.md](DOTGUI.md).
 
 ## Contents
 
 - **Format** — [.gui package](#package), [gui](#gui), [Root Canvas](#root-canvas)
-- **Metadata** — [tokens](#tokens), [styles](#styles), [fonts](#fonts), [Assets](#assets), [components](#components)
+- **Metadata** — [tokens](#tokens), [styles](#styles), [fonts](#fonts), [library](#library), [Assets](#assets), [components](#components), [prop](#prop)
 - **Layout** — [frame](#frame), [stack](#stack), [row](#row), [col](#col), [grid](#grid), [group](#group)
-- **Content** — [text](#text), [img](#img)
+- **Content** — [instance](#instance), [slot](#slot), [text](#text), [img](#img)
 - **Geometry** — [rect](#rect), [ellipse](#ellipse), [line](#line)
 - **Appearance** — [appearance](#appearance), [Fill Values](#fill-values), [Shared Attrs](#shared-attrs)
 
@@ -1399,9 +1496,10 @@ Available on all layout, content, and geometry nodes.
 
 | Attribute | Type | Description |
 |---|---|---|
+| `id` | `string` | The node's name in this file, for references: a prop target, a path segment, a link. Lowercase kebab-case, [a-z][a-z0-9-]*. Written only on nodes something points at; unique within its scope (RFC-0046). |
+| `source-id` | `string` | The source tool's handle for this node, read against `source` on the root. Opaque, exporters only, written only for round-trip exports (RFC-0046). |
 | `opacity` | `number` | Layer opacity, 0–1. Omitted when 1. |
 | `blend` | `normal` `multiply` `screen` `overlay` `darken` `lighten` `color-dodge` `color-burn` `hard-light` `soft-light` `difference` `exclusion` `hue` `saturation` `color` `luminosity` `linear-burn` `linear-dodge` | Blend mode against layers below. Omitted when normal. |
-| `mask` | `boolean` | Presence = true. Acts as an alpha mask for subsequent siblings. |
 | `rotation` | `number` | Rotation in degrees. Omitted when 0. |
 | `constraint-h` | `left` `right` `center` `scale` `stretch` | Horizontal pin/resize behavior. Default left (omitted). |
 | `constraint-v` | `center` `scale` `stretch` `top` `bottom` | Vertical pin/resize behavior. Default top (omitted). |
@@ -1429,32 +1527,66 @@ Available on all layout, content, and geometry nodes.
 
 *file format*
 
-A .gui file is a ZIP package. The markup, design tokens, font declarations, binary assets, and a preview thumbnail all live in one self-contained file.
+A .gui file is a package: its documents (.guix markup), an optional library, a preview thumbnail and an assets/ folder. It is the form you hand to someone; it is complete and renders with no network.
 
-Internally, the markup lives as design.guix — an implementation detail never surfaced to the outside. A program distinguishing a package from a raw markup string uses magic bytes: ZIP starts with PK, markup starts with <.
+One package, one or many screens (RFC-0042). A single-document package is unchanged since 0.1. A multi-document package lists its screens flat at the root; their order is the lexical sort of the filenames, so prefix them (01-welcome.guix, 02-signup.guix) when order matters. A consumer lists the package to find out what it holds. Every document in a multi-document package declares 0.3 or higher.
+
+Shared declarations live in library.guix (or a library/ directory, RFC-0055). Resolution is implicit: a token, style or component a document does not declare resolves to the library, with no import to write. A name found in neither is an error, and a document redeclaring a library name is an error, not an override.
+
+A package may be a ZIP or a directory named *.gui holding the same entries (RFC-0054). The ZIP is for sending, the directory for working on in an editor, an agent or git. Converting changes no byte; dotfiles and anything else are ignored and reported.
+
+A bare .guix document is also a first-class form, for serving rather than sending (RFC-0043): exactly one screen, no preview, and assets only as absolute https URLs, because there is no package for assets/ to be relative to. It needs no flag; a document that declares everything it uses and links only absolute URLs is standalone. It becomes a package when it needs a local asset or a second screen. It declares 0.3 or higher.
+
+Tools tell a package from bare markup by its first bytes: a ZIP starts with PK, markup with <.
+
+> data: URIs are never allowed as an asset reference, in a package or standalone, at any size (RFC-0043). Inlined bytes cost an agent the tokens the package exists to save.
 
 | Attribute | Type | Description |
 |---|---|---|
-| `design.guix` | `entry` | The UI markup — always this name inside the package. |
-| `preview.webp` | `entry` | Thumbnail for visual verification before opening. |
-| `assets/` | `entry` | Embedded WebP images and SVG vectors. |
+| `*.guix` | `entry` | One document = exactly one screen with one layout root. A package holds one or many, flat at its root. design.guix is the conventional name for a single document, not a reserved one (RFC-0042). |
+| `library.guix` | `entry` | Optional, the one reserved name: never a screen. Its declarations (everything above its layout root) are shared with every document; its own layout root is its style guide (RFC-0042). |
+| `library/` | `entry` | Alternative to library.guix: a directory whose .guix files together form the one library. Never both (RFC-0055). |
+| `preview.webp` | `entry` | The face of the package: a thumbnail, or a contact sheet of the documents in order. |
+| `assets/` | `entry` | Images and vectors, shared by every document and referenced as assets/name. |
 
-**Package structure**
+**Three valid shapes**
 
 ```xml
-checkout.gui  (ZIP)
+checkout.gui            one screen
 ├── design.guix
 ├── preview.webp
 └── assets/
-    ├── hero.webp
-    └── icon-close.svg
+    └── hero.webp
+
+onboarding.gui          many screens
+├── 01-welcome.guix
+├── 02-signup.guix
+├── library.guix        shared declarations
+├── preview.webp
+└── assets/
+    └── logo.svg
+
+checkout.guix           standalone, served
+                        (assets are https URLs)
 ```
 
 **Is a .gui file just XML?**
 
-No — a .gui file is a ZIP package whose markup (design.guix) is XML, alongside a preview thumbnail and an assets/ folder. A raw XML string is also valid input; tools tell them apart by magic bytes (ZIP starts with PK, markup with <).
+No. A .gui file is a package (a ZIP, or a folder named *.gui) holding one or more .guix XML documents, an optional library.guix, a preview thumbnail and an assets/ folder. A bare .guix document is also valid on its own when it has one screen and only absolute asset URLs. Tools tell them apart by their first bytes: PK for a ZIP, < for markup.
 
-*Related: [gui](#gui), [assets](#assets), [fonts](#fonts)*
+**Can one .gui file hold several screens?**
+
+Yes, since 0.3 (RFC-0042). Each screen is its own .guix document at the package root, ordered by filename, and they share tokens, styles and components through an optional library.guix. One document is always exactly one screen.
+
+**When should I use a standalone .guix instead of a .gui package?**
+
+Use a standalone .guix to serve one screen at a URL so an agent or browser can fetch and read it directly; its images must be absolute https URLs. Use a .gui package to hand a design to someone: it carries its assets, any number of screens and a preview, and works offline.
+
+**Can a .gui file use a design system from another file?**
+
+Yes, since 0.4.4 (RFC-0056). A <library> block holds a copy of another package's declarations and records where they came from. Renderers never fetch it, so the file still renders offline.
+
+*Related: [gui](#gui), [library](#library), [assets](#assets)*
 
 <a id="gui"></a>
 ### gui <sup>tag</sup>
@@ -1463,15 +1595,23 @@ No — a .gui file is a ZIP package whose markup (design.guix) is XML, alongside
 
 The root element is a document envelope — never rendered. Direct children are metadata blocks or exactly one root layout node. Metadata always precedes the layout root.
 
+platform and source describe the document itself and belong to it alone: in a multi-document package each document, library.guix included, carries its own. There is no <meta> block; files written before 0.3.6 that carry one keep working.
+
 | Attribute | Type | Description |
 |---|---|---|
-| `version` **(required)** | `string` | Spec version. Current: 0.2. |
+| `version` **(required)** | `string` | Spec version the document is written for: a chapter ("0.3") or a point in it ("0.3.4"). Consumers refuse a version newer than they read. Current: 0.4.4. |
 | `name` | `string` | Screen or layer name from the source design. |
+| `platform` | `string` | The platform the document is designed for. Open string; recommended: ios, android, web, desktop, tv, watch. Absent = unspecified — assume no default. Describes intent; changes nothing about how the document is drawn (RFC-0036). |
+| `source` | `string` | The tool that exported the file. Open string; recommended: figma, penpot, sketch, html. Exporters only — a file written by hand or by an AI omits it (RFC-0036). |
+| `uid` | `string` | A library package's own identity, minted once and never changed — on the root of the file holding its library part. Only a package used as a library writes it (RFC-0056). |
+| `release` | `string` | A library package's current release, beside uid. Opaque; semantic versioning recommended (RFC-0056). |
+| `template` | `boolean` | Presence: this document is a starting point to copy, not a screen to ship. Renders exactly as without it; never on library.guix or a library/ file (RFC-0057). |
+| `source-id` | `string` | The exported frame's handle in the source tool, read against source. Exporters only, and only for an export meant to round-trip. See spec/SOURCES.md (RFC-0046). |
 
 **Example**
 
 ```xml
-<gui version="0.2" name="Checkout">
+<gui version="0.4.4" name="Checkout" platform="ios">
   <tokens>
     <color name="primary" value="#007AFF" />
   </tokens>
@@ -1506,14 +1646,14 @@ The first layout tag under <gui> defines the canvas. Two patterns cover all case
 
 ```xml
 <!-- content-driven: h absent, hugs children -->
-<gui version="0.2" name="Feed">
+<gui version="0.4.4" name="Feed">
   <col w="390" fill="#fff" gap="0">
     ...
   </col>
 </gui>
 
 <!-- fixed artboard: h required, children absolute -->
-<gui version="0.2" name="Splash">
+<gui version="0.4.4" name="Splash">
   <frame w="390" h="844" fill="#000">
     <img x="0" y="0" src="assets/bg.webp" w="390" h="844" fit="cover" />
     <text x="24" y="720" value="Welcome" font-size="32"
@@ -1535,7 +1675,7 @@ Design system primitives. Referenced anywhere in the tree with $name. Figma Vari
 
 | Attribute | Type | Description |
 |---|---|---|
-| `<color>` | `token` | Hex color, e.g. #007AFF. |
+| `<color>` | `token` | A color: hex, rgba() or oklch(), e.g. #007AFF. |
 | `<number>` | `token` | Numeric value, e.g. 12. |
 | `<string>` | `token` | String value, e.g. Inter. |
 
@@ -1613,6 +1753,37 @@ Font declarations for the renderer to load Google Fonts or fall back gracefully.
 
 *Related: [text](#text), [styles](#styles), [tokens](#tokens)*
 
+<a id="library"></a>
+### library <sup>tag</sup>
+
+*linked library*
+
+A block of declarations copied from another .gui package, recording where they came from (RFC-0056). Its children are ordinary declaration blocks — mode, tokens, styles, fonts, components — and resolve exactly as if written directly. Renderers never fetch src: the copy is the truth for rendering, and the package renders offline.
+
+Names stay unique across the package; an identical mode axis may repeat. Blocks do not nest and hold no layout. A document with a <library> block declares 0.4.4 or higher.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `name` **(required)** | `string` | The library's human-readable label. Not an identity and not a namespace. |
+| `uid` **(required)** | `string` | The source library's own identity. |
+| `release` **(required)** | `string` | The release the cached declarations were taken from. |
+| `src` | `string` | Where a tool may find the library: a relative path or URL to a .gui package. Never followed by a renderer; never a source tool's file. |
+| `source` | `string` | The tool the library's declarations came from; source-id values inside the block read against it. |
+
+**Example**
+
+```xml
+<library name="acme-ds" uid="7f3e9a1c-2b4d-4e1a-9c3f-5d6e7f8a9b0c" release="1.4.0"
+         src="../libraries/acme-ds.gui" source="figma">
+  <tokens><color name="primary" value="#3B5BFD" /></tokens>
+  <components>
+    <component id="comp-button" source-id="a2b9c4d1e5f6"> … </component>
+  </components>
+</library>
+```
+
+*Related: [tokens](#tokens), [components](#components), [gui](#gui)*
+
 <a id="assets"></a>
 ### Assets <sup>concept</sup>
 
@@ -1622,11 +1793,16 @@ Images and vector artwork are embedded in assets/ and referenced inline via src 
 
 All raster images are converted to WebP at 0.85 quality by the Figma plugin. External URLs are a fallback only. If a URL reference fails to load, the renderer shows an asset not loaded error state — no silent failure.
 
+In a multi-document package, assets/ is shared at the package root: every document references the same entry, and producers deduplicate identical bytes (RFC-0042).
+
+A standalone .guix has no assets/ folder, so a relative path like assets/hero.webp is an error there, not a missing image; its assets are absolute URLs. A data: URI is never an asset reference, in either form (RFC-0043). A host program may still hand a renderer a pre-resolved asset map at runtime; that never travels in the file.
+
 | Attribute | Type | Description |
 |---|---|---|
 | `assets/img.webp` | `pattern` | Embedded raster (default for all exports). |
 | `assets/icon.svg` | `pattern` | Embedded vector artwork. |
-| `https://…` | `pattern` | External URL — fallback only. |
+| `https://…` | `pattern` | Absolute URL. A fallback inside a package; the only form in a standalone .guix (RFC-0043). |
+| `data:…` | `pattern` | Never allowed, at any size (RFC-0043). |
 
 **Example**
 
@@ -1643,16 +1819,13 @@ All raster images are converted to WebP at 0.85 quality by the Figma plugin. Ext
 
 *component system*
 
-A <components> block at the top of the document holds all component definitions. Instances reference a component by id and pass prop overrides as attributes.
+A <components> block above the layout root holds every component definition. An <instance> places one by id and passes prop values as flat attributes.
 
-<component> defines a single reusable component. <component-set> groups related variants. Each <variant> is a member of the set.
+<component id> defines one reusable component: an optional <props> block, then one layout body. <component-set id> groups <variant id> members; an instance references a variant by its own id.
 
-Declared props use a <props> block with <prop> entries. Ad-hoc overrides skip the props block and match by sanitized layer name.
+A component may declare slots — layout containers carrying slot="name" — that an instance fills with content (RFC-0044).
 
-| Attribute | Type | Description |
-|---|---|---|
-| `text` | `prop type` | Overrides value attr of the target layer. |
-| `visible` | `prop type` | Hides target when set to "false". |
+In a multi-document package, components declared in library.guix are shared with every document (RFC-0042).
 
 **Component + instance**
 
@@ -1660,18 +1833,54 @@ Declared props use a <props> block with <prop> entries. Ad-hoc overrides skip th
 <components>
   <component name="Card/Product" id="comp-card">
     <props>
-      <prop name="title" type="text" target="title" />
+      <prop name="title" type="string" target="title" />
+      <prop name="accent" type="color" target="badge" />
     </props>
     <col w="320" radius="12" fill="#fff" p="16" gap="8">
       <text id="title" value="Product Name" font-size="16" font-weight="600" />
+      <rect id="badge" w="24" h="4" fill="#0A84FF" />
+      <col slot="details" gap="4" />
     </col>
   </component>
 </components>
 
-<instance component="comp-card" title="Nike Air Max 90" x="24" y="120" />
+<instance component="comp-card" title="Nike Air Max 90" accent="#FF3B30" />
 ```
 
-*Related: [gui](#gui), [col](#col), [text](#text)*
+*Related: [prop](#prop), [instance](#instance), [slot](#slot)*
+
+<a id="prop"></a>
+### prop <sup>tag</sup>
+
+*typed component prop*
+
+A <prop> inside a component's <props> block declares one value an instance may pass. Prop types are data types — string, boolean, number, color, image, component, style — and bind names which attribute of the target changes.
+
+number and style always need bind, because each could mean several attributes. A list in target applies one value to several layers at once.
+
+A path reaches a node inside a nested instance, so a component can expose it as an ordinary prop: every segment but the last names an <instance> by id, and the next segment is read in that instance's component body.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `name` **(required)** | `string` | The attribute an instance passes the value as. |
+| `type` **(required)** | `string | boolean | number | color | image | component | style` | A data type (RFC-0034). |
+| `target` | `string` | Layer id(s) the value applies to, space-separated. Each is an id in the body, or a path through instances in it — tab-1/label sets label inside the instance tab-1 (RFC-0046). Optional for a string prop whose name is the id of exactly one <text> in the body. |
+| `bind` | `string` | The attribute overridden on the target. Required for number and style. Defaults: string → value, boolean → visible, color → fill (or border-color; stroke is its old name), image → src, component → component. |
+
+**Typed props**
+
+```xml
+<props>
+  <prop name="label"       type="string"  target="label" />
+  <prop name="disabled"    type="boolean" target="button" />
+  <prop name="bg"          type="color"   target="surface" />
+  <prop name="radius"      type="number"  target="surface" bind="radius" />
+  <prop name="label-style" type="style"   target="label"   bind="text-style" />
+  <prop name="accent"      type="color"   target="icon label indicator" />
+</props>
+```
+
+*Related: [components](#components), [instance](#instance)*
 
 ## Layout
 
@@ -1689,6 +1898,7 @@ w and h are required. clip (boolean presence) clips content to bounds.
 | Attribute | Type | Description |
 |---|---|---|
 | `name` | `string` |  |
+| `detached-from` | `string` | The component this container was detached from: a component or variant id declared in the document or its library. Exporters only; changes nothing on screen (RFC-0035). |
 | `x` | `number` |  |
 | `y` | `number` |  |
 | `w` **(required)** | `number | 'fill'` | Required on frame |
@@ -1705,12 +1915,23 @@ w and h are required. clip (boolean presence) clips content to bounds.
 | `border-align` | `center` `inside` `outside` |  |
 | `shadow` | `string` |  |
 | `clip` | `boolean` |  |
-| `clip-path` | `string` |  |
+| `clip-path` | `string` | A shape to clip to: inset(), circle(), ellipse() or polygon(); % of the node's box (RFC-0028). |
 | `overflow-x` | `hidden` `visible` `scroll` `auto` |  |
 | `overflow-y` | `hidden` `visible` `scroll` `auto` |  |
 | `border-image` | `string` |  |
 | `outline` | `string` |  |
 | `outline-offset` | `number` |  |
+| `slot` | `string` | Declares this container a slot, by name. Not on a component's root; not inside another slot. |
+| `slot-accept` | `string` | Space-separated component or component-set ids. Present = the slot takes only instances of these, flat. |
+| `slot-min` | `number` | Advisory minimum item count. A quality finding, never an error. |
+| `slot-max` | `number` | Advisory maximum item count. A quality finding, never an error. |
+| `mask-src` | `asset` | The mask: an SVG or raster asset. |
+| `mask-x` | `number` | Where the mask sits, relative to the container. Default 0. |
+| `mask-y` | `number` |  |
+| `mask-width` | `number` | The mask's size. Default: the container's size. |
+| `mask-height` | `number` |  |
+| `mask-mode` | `alpha` `luminance` | alpha (the asset's opacity, default) or luminance (its brightness). |
+| `mask-invert` | `boolean` | Presence = true. Cut the mask's shape out instead of keeping it. |
 
 Also accepts all [shared attributes](#shared-attributes).
 
@@ -1744,6 +1965,7 @@ w / h absent = hug content; "fill" = fill parent; number = fixed px. p accepts C
 | Attribute | Type | Description |
 |---|---|---|
 | `name` | `string` |  |
+| `detached-from` | `string` | The component this container was detached from: a component or variant id declared in the document or its library. Exporters only; changes nothing on screen (RFC-0035). |
 | `direction` **(required)** | `horizontal` `vertical` `grid` |  |
 | `x` | `number` |  |
 | `y` | `number` |  |
@@ -1774,12 +1996,23 @@ w / h absent = hug content; "fill" = fill parent; number = fixed px. p accepts C
 | `border-align` | `center` `inside` `outside` |  |
 | `shadow` | `string` |  |
 | `clip` | `boolean` |  |
-| `clip-path` | `string` |  |
+| `clip-path` | `string` | A shape to clip to: inset(), circle(), ellipse() or polygon(); % of the node's box (RFC-0028). |
 | `overflow-x` | `hidden` `visible` `scroll` `auto` |  |
 | `overflow-y` | `hidden` `visible` `scroll` `auto` |  |
 | `border-image` | `string` |  |
 | `outline` | `string` |  |
 | `outline-offset` | `number` |  |
+| `slot` | `string` | Declares this container a slot, by name. Not on a component's root; not inside another slot. |
+| `slot-accept` | `string` | Space-separated component or component-set ids. Present = the slot takes only instances of these, flat. |
+| `slot-min` | `number` | Advisory minimum item count. A quality finding, never an error. |
+| `slot-max` | `number` | Advisory maximum item count. A quality finding, never an error. |
+| `mask-src` | `asset` | The mask: an SVG or raster asset. |
+| `mask-x` | `number` | Where the mask sits, relative to the container. Default 0. |
+| `mask-y` | `number` |  |
+| `mask-width` | `number` | The mask's size. Default: the container's size. |
+| `mask-height` | `number` |  |
+| `mask-mode` | `alpha` `luminance` | alpha (the asset's opacity, default) or luminance (its brightness). |
+| `mask-invert` | `boolean` | Presence = true. Cut the mask's shape out instead of keeping it. |
 
 Also accepts all [shared attributes](#shared-attributes).
 
@@ -1814,6 +2047,7 @@ w / h absent = hug content; "fill" = fill parent; number = fixed px. gap="auto" 
 | `h` | `number | 'fill'` | Absent = hug children |
 | `fill` | `fill` |  |
 | `name` | `string` |  |
+| `detached-from` | `string` | The component this container was detached from: a component or variant id declared in the document or its library. Exporters only; changes nothing on screen (RFC-0035). |
 | `x` | `number` |  |
 | `y` | `number` |  |
 | `w` | `number | 'fill'` | Absent = hug children |
@@ -1837,12 +2071,23 @@ w / h absent = hug content; "fill" = fill parent; number = fixed px. gap="auto" 
 | `border-align` | `center` `inside` `outside` |  |
 | `shadow` | `string` |  |
 | `clip` | `boolean` |  |
-| `clip-path` | `string` |  |
+| `clip-path` | `string` | A shape to clip to: inset(), circle(), ellipse() or polygon(); % of the node's box (RFC-0028). |
 | `overflow-x` | `hidden` `visible` `scroll` `auto` |  |
 | `overflow-y` | `hidden` `visible` `scroll` `auto` |  |
 | `border-image` | `string` |  |
 | `outline` | `string` |  |
 | `outline-offset` | `number` |  |
+| `slot` | `string` | Declares this container a slot, by name. Not on a component's root; not inside another slot. |
+| `slot-accept` | `string` | Space-separated component or component-set ids. Present = the slot takes only instances of these, flat. |
+| `slot-min` | `number` | Advisory minimum item count. A quality finding, never an error. |
+| `slot-max` | `number` | Advisory maximum item count. A quality finding, never an error. |
+| `mask-src` | `asset` | The mask: an SVG or raster asset. |
+| `mask-x` | `number` | Where the mask sits, relative to the container. Default 0. |
+| `mask-y` | `number` |  |
+| `mask-width` | `number` | The mask's size. Default: the container's size. |
+| `mask-height` | `number` |  |
+| `mask-mode` | `alpha` `luminance` | alpha (the asset's opacity, default) or luminance (its brightness). |
+| `mask-invert` | `boolean` | Presence = true. Cut the mask's shape out instead of keeping it. |
 
 Also accepts all [shared attributes](#shared-attributes).
 
@@ -1873,6 +2118,7 @@ w / h absent = hug content; "fill" = fill parent; number = fixed px. gap="auto" 
 | `h` | `number | 'fill'` | Absent = hug children |
 | `fill` | `fill` |  |
 | `name` | `string` |  |
+| `detached-from` | `string` | The component this container was detached from: a component or variant id declared in the document or its library. Exporters only; changes nothing on screen (RFC-0035). |
 | `x` | `number` |  |
 | `y` | `number` |  |
 | `w` | `number | 'fill'` | Absent = hug children |
@@ -1896,12 +2142,23 @@ w / h absent = hug content; "fill" = fill parent; number = fixed px. gap="auto" 
 | `border-align` | `center` `inside` `outside` |  |
 | `shadow` | `string` |  |
 | `clip` | `boolean` |  |
-| `clip-path` | `string` |  |
+| `clip-path` | `string` | A shape to clip to: inset(), circle(), ellipse() or polygon(); % of the node's box (RFC-0028). |
 | `overflow-x` | `hidden` `visible` `scroll` `auto` |  |
 | `overflow-y` | `hidden` `visible` `scroll` `auto` |  |
 | `border-image` | `string` |  |
 | `outline` | `string` |  |
 | `outline-offset` | `number` |  |
+| `slot` | `string` | Declares this container a slot, by name. Not on a component's root; not inside another slot. |
+| `slot-accept` | `string` | Space-separated component or component-set ids. Present = the slot takes only instances of these, flat. |
+| `slot-min` | `number` | Advisory minimum item count. A quality finding, never an error. |
+| `slot-max` | `number` | Advisory maximum item count. A quality finding, never an error. |
+| `mask-src` | `asset` | The mask: an SVG or raster asset. |
+| `mask-x` | `number` | Where the mask sits, relative to the container. Default 0. |
+| `mask-y` | `number` |  |
+| `mask-width` | `number` | The mask's size. Default: the container's size. |
+| `mask-height` | `number` |  |
+| `mask-mode` | `alpha` `luminance` | alpha (the asset's opacity, default) or luminance (its brightness). |
+| `mask-invert` | `boolean` | Presence = true. Cut the mask's shape out instead of keeping it. |
 
 Also accepts all [shared attributes](#shared-attributes).
 
@@ -1934,6 +2191,7 @@ A grid range fills the spanned tracks (no w/h needed). A single value hugs conte
 | `h` | `number | 'fill'` | Absent = hug children |
 | `fill` | `fill` |  |
 | `name` | `string` |  |
+| `detached-from` | `string` | The component this container was detached from: a component or variant id declared in the document or its library. Exporters only; changes nothing on screen (RFC-0035). |
 | `x` | `number` |  |
 | `y` | `number` |  |
 | `w` | `number | 'fill'` | Absent = hug children |
@@ -1953,12 +2211,23 @@ A grid range fills the spanned tracks (no w/h needed). A single value hugs conte
 | `border-align` | `center` `inside` `outside` |  |
 | `shadow` | `string` |  |
 | `clip` | `boolean` |  |
-| `clip-path` | `string` |  |
+| `clip-path` | `string` | A shape to clip to: inset(), circle(), ellipse() or polygon(); % of the node's box (RFC-0028). |
 | `overflow-x` | `hidden` `visible` `scroll` `auto` |  |
 | `overflow-y` | `hidden` `visible` `scroll` `auto` |  |
 | `border-image` | `string` |  |
 | `outline` | `string` |  |
 | `outline-offset` | `number` |  |
+| `slot` | `string` | Declares this container a slot, by name. Not on a component's root; not inside another slot. |
+| `slot-accept` | `string` | Space-separated component or component-set ids. Present = the slot takes only instances of these, flat. |
+| `slot-min` | `number` | Advisory minimum item count. A quality finding, never an error. |
+| `slot-max` | `number` | Advisory maximum item count. A quality finding, never an error. |
+| `mask-src` | `asset` | The mask: an SVG or raster asset. |
+| `mask-x` | `number` | Where the mask sits, relative to the container. Default 0. |
+| `mask-y` | `number` |  |
+| `mask-width` | `number` | The mask's size. Default: the container's size. |
+| `mask-height` | `number` |  |
+| `mask-mode` | `alpha` `luminance` | alpha (the asset's opacity, default) or luminance (its brightness). |
+| `mask-invert` | `boolean` | Presence = true. Cut the mask's shape out instead of keeping it. |
 
 Also accepts all [shared attributes](#shared-attributes).
 
@@ -1983,24 +2252,25 @@ Also accepts all [shared attributes](#shared-attributes).
 
 No layout behavior. Children are absolutely positioned relative to the group origin. Maps to a Figma group node.
 
-When the first child of a Figma group is a mask node, the mask shape is extracted as an SVG asset and hoisted onto the <group> as mask-src attrs.
+A mask is mask-src on the container — any layout container, not only a group — and masks everything it draws. An exporter turns a design tool's mask layer into an SVG or raster asset and writes it there (RFC-0028).
 
 **Maps to Figma:** Group
 
 | Attribute | Type | Description |
 |---|---|---|
 | `name` | `string` |  |
+| `detached-from` | `string` | The component this container was detached from: a component or variant id declared in the document or its library. Exporters only; changes nothing on screen (RFC-0035). |
 | `x` | `number` |  |
 | `y` | `number` |  |
 | `w` **(required)** | `number` | Required on group — no content to derive size from |
 | `h` **(required)** | `number` | Required on group — no content to derive size from |
-| `mask-src` | `asset` |  |
-| `mask-x` | `number` |  |
+| `mask-src` | `asset` | The mask: an SVG or raster asset. |
+| `mask-x` | `number` | Where the mask sits, relative to the container. Default 0. |
 | `mask-y` | `number` |  |
-| `mask-width` | `number` |  |
+| `mask-width` | `number` | The mask's size. Default: the container's size. |
 | `mask-height` | `number` |  |
-| `mask-mode` | `alpha` `luminance` |  |
-| `mask-composite` | `add` `subtract` `intersect` `exclude` |  |
+| `mask-mode` | `alpha` `luminance` | alpha (the asset's opacity, default) or luminance (its brightness). |
+| `mask-invert` | `boolean` | Presence = true. Cut the mask's shape out instead of keeping it. |
 
 Also accepts all [shared attributes](#shared-attributes).
 
@@ -2018,6 +2288,70 @@ Also accepts all [shared attributes](#shared-attributes).
 
 ## Content
 
+<a id="instance"></a>
+### instance <sup>tag</sup>
+
+*component placement*
+
+Places a component by id. Prop values and overrides are flat attributes, whatever their type; tokens and assets use the usual $name form.
+
+Its only children are <slot> fills. Setting w or h scales the component body to fit.
+
+**Maps to Figma:** Instance
+
+| Attribute | Type | Description |
+|---|---|---|
+| `component` **(required)** | `string` | Component or variant id. |
+| `id` | `string` | Names the instance so a path can pass through it: `tab-1/label` (RFC-0046). |
+| `source-id` | `string` | The source tool's handle for this instance (RFC-0046). |
+| `x` | `number` |  |
+| `y` | `number` |  |
+| `w` | `number | 'fill'` | Absent = the component's own width; scales the body when set. |
+| `h` | `number | 'fill'` | Absent = the component's own height; scales the body when set. |
+
+Also accepts all [shared attributes](#shared-attributes).
+
+**Instance with props and a slot**
+
+```xml
+<instance component="comp-screen" title="Audio Settings">
+  <slot name="body">
+    <instance component="comp-toggle" label="Lossless" />
+    <instance component="comp-toggle" label="Spatial" />
+  </slot>
+</instance>
+```
+
+*Related: [components](#components), [prop](#prop), [slot](#slot)*
+
+<a id="slot"></a>
+### slot <sup>tag</sup>
+
+*content for a component slot*
+
+A component declares a slot by putting slot="name" on one of its layout containers; that container's layout applies to whatever is inserted, and its own children are the fallback. slot-accept limits it to instances of listed components or component sets; slot-min and slot-max advise a count.
+
+An instance fills a slot with a <slot name> child. <slot> is valid only directly inside an <instance>, and its content cannot read the component's props. An unfilled slot keeps its fallback; one left empty renders nothing — no box, padding, or gap.
+
+| Attribute | Type | Description |
+|---|---|---|
+| `name` **(required)** | `string` | The slot this fills. The component must declare it; each slot is filled once. |
+
+**Declare and fill**
+
+```xml
+<!-- in the component -->
+<row slot="tabs" slot-accept="compset-tab-item" slot-max="5" w="fill" gap="8" />
+
+<!-- in the instance -->
+<slot name="tabs">
+  <instance component="tab-library" />
+  <instance component="tab-settings" />
+</slot>
+```
+
+*Related: [components](#components), [instance](#instance)*
+
 <a id="text"></a>
 ### text <sup>tag</sup>
 
@@ -2026,6 +2360,8 @@ Also accepts all [shared attributes](#shared-attributes).
 Single-style text is self-closing with a value attribute. Mixed-style text has <segment> children — each segment overrides font attrs for its run.
 
 text-style references a named style; individual font attrs are omitted when a style is referenced. Variable fonts use font-variation; OpenType features use font-feature.
+
+fill colors the glyphs, on <text> and on each <segment> — the same attribute that colors a frame. There is no color attribute on text (RFC-0022).
 
 **Maps to Figma:** Text
 
@@ -2161,8 +2497,8 @@ Border shorthand: "[width] [color] [style] [align]". Defaults: 1px solid center.
 | `name` | `string` |  |
 | `x` | `number` |  |
 | `y` | `number` |  |
-| `w` **(required)** | `number | 'fill'` | Unified width. Replaces width + sizing-h. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. String forms: '50%' (of parent), '1.5rem', '100vw', 'calc(100% - 16px)' Not valid on frame/img/svg — those require explicit values. |
-| `h` **(required)** | `number | 'fill'` | Unified height. Replaces height + sizing-v. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. String forms: '50%' (of parent), '1.5rem', '100vh', 'calc(100% - 16px)' Not valid on frame/img/svg — those require explicit values. |
+| `w` **(required)** | `number | 'fill'` | Unified width. Replaces width + sizing-h. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. Or a share of the parent: '50%'. Not valid on frame/img/svg — those require explicit values. |
+| `h` **(required)** | `number | 'fill'` | Unified height. Replaces height + sizing-v. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. Or a share of the parent: '50%'. Not valid on frame/img/svg — those require explicit values. |
 | `fill` | `fill` |  |
 | `fill-style` | `string` |  |
 | `effect-style` | `string` |  |
@@ -2204,8 +2540,8 @@ Arc and donut shapes (progress rings, pie segments) are SVG assets referenced vi
 | `name` | `string` |  |
 | `x` | `number` |  |
 | `y` | `number` |  |
-| `w` **(required)** | `number | 'fill'` | Unified width. Replaces width + sizing-h. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. String forms: '50%' (of parent), '1.5rem', '100vw', 'calc(100% - 16px)' Not valid on frame/img/svg — those require explicit values. |
-| `h` **(required)** | `number | 'fill'` | Unified height. Replaces height + sizing-v. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. String forms: '50%' (of parent), '1.5rem', '100vh', 'calc(100% - 16px)' Not valid on frame/img/svg — those require explicit values. |
+| `w` **(required)** | `number | 'fill'` | Unified width. Replaces width + sizing-h. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. Or a share of the parent: '50%'. Not valid on frame/img/svg — those require explicit values. |
+| `h` **(required)** | `number | 'fill'` | Unified height. Replaces height + sizing-v. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. Or a share of the parent: '50%'. Not valid on frame/img/svg — those require explicit values. |
 | `fill` | `fill` |  |
 | `fill-style` | `string` |  |
 | `effect-style` | `string` |  |
@@ -2243,7 +2579,7 @@ Sugar for a thin frame used as a visual divider. Default: horizontal, thickness=
 | `name` | `string` |  |
 | `x` | `number` |  |
 | `y` | `number` |  |
-| `w` | `number | 'fill'` | Unified width. Replaces width + sizing-h. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. String forms: '50%' (of parent), '1.5rem', '100vw', 'calc(100% - 16px)' Not valid on frame/img/svg — those require explicit values. |
+| `w` | `number | 'fill'` | Unified width. Replaces width + sizing-h. Absent = hug (valid on row/col/stack/text/instance only). "fill" = grow to fill parent. number = fixed px. Or a share of the parent: '50%'. Not valid on frame/img/svg — those require explicit values. |
 | `direction` | `horizontal` `vertical` |  |
 | `thickness` | `number` | Line thickness in px. Default: 1 |
 | `fill` | `color | token` |  |
@@ -2271,11 +2607,15 @@ Also accepts all [shared attributes](#shared-attributes).
 
 A non-layout child that describes the parent's complete paint and effect stack. Used when a node has multiple fills, complex borders, or multiple effects.
 
+A single paint stays on the compact fill attribute. A <fill> stack is for several paints, image paints, or a paint with its own opacity or blend: later fills paint above earlier ones, and each is composited once (RFC-0024).
+
 All three stacks — fills, borders, effects — are ordered in document order. When <appearance> contains at least one <border>, the border shorthand on the parent is ignored.
+
+Outlines are border — the shorthand, its longhands, or <border> entries here. <border> belongs inside <appearance>, never directly in a node, and there is no stroke attribute or <stroke> entry (RFC-0022).
 
 | Attribute | Type | Description |
 |---|---|---|
-| `<fill>` | `child` | color, linear-gradient, radial-gradient, angular-gradient, image. |
+| `<fill>` | `child` | type: color, linear-gradient, radial-gradient, angular-gradient, image. Per paint: value, src, fit (cover, contain, crop, tile, fill, none), opacity, blend, visible; crop takes x y w h (RFC-0024). |
 | `<border>` | `child` | color, w, align (inside/center/outside), style, dash, cap, join. |
 | `<effect>` | `child` | drop-shadow, inner-shadow, layer-blur, background-blur, glass. |
 
@@ -2298,7 +2638,9 @@ All three stacks — fills, borders, effects — are ordered in document order. 
 
 *fill attribute formats*
 
-The fill attribute accepts hex colors, gradient functions, and token references. Alpha is encoded as the last byte of an 8-digit hex: #1C1C1ECC.
+The fill attribute accepts a color — hex, rgba() or oklch() — a gradient function, or a token reference. The same three color notations work everywhere a color goes: strokes, borders, shadows, gradient stops, tokens and fill styles. rgb() is tolerated for existing exports but is not part of the format; write hex.
+
+Dimensions are bare numbers in pixels. Sizes (w, h, min-width, max-width, min-height, max-height) may also be a share of the parent: w="50%". There is no px suffix, rem, vw/vh or calc() (RFC-0033).
 
 Gradient syntax mirrors CSS — linear-gradient(), radial-gradient(), conic-gradient(). Token references use $name syntax.
 
@@ -2306,9 +2648,11 @@ Gradient syntax mirrors CSS — linear-gradient(), radial-gradient(), conic-grad
 |---|---|---|
 | `Hex opaque` | `format` | #1C1C1E. |
 | `Hex + alpha` | `format` | #1C1C1ECC (last byte = alpha). |
+| `rgba` | `format` | rgba(28, 28, 30, 0.8) — integers 0–255, alpha 0–1. The readable form for any color with opacity (RFC-0033). |
+| `oklch` | `format` | oklch(0.627 0.258 29.23) or oklch(0.6 0.2 250 / 0.5) — wide-gamut, stored as written (RFC-0033). |
 | `Linear gradient` | `format` | linear-gradient(135deg, #FF6B6B 0%, #4ECDC4 100%). |
-| `Radial gradient` | `format` | radial-gradient(circle at 50% 30%, #FFF 0%, #000 100%). |
-| `Angular gradient` | `format` | conic-gradient(from 0deg at 50% 50%, #F00 0deg, #00F 360deg). |
+| `Radial gradient` | `format` | radial-gradient(circle at 50% 30%, #FFFFFF 0%, #000000 100%). |
+| `Angular gradient` | `format` | conic-gradient(from 0deg at 50% 50%, #FF0000 0deg, #0000FF 360deg). |
 | `Token` | `format` | $primary. |
 
 **Fill values in use**
@@ -2328,13 +2672,24 @@ Gradient syntax mirrors CSS — linear-gradient(), radial-gradient(), conic-grad
 
 Visual attributes available on all layout, content, and geometry nodes.
 
-Boolean presence convention: bare attributes without a value are treated as true. <frame clip> = <frame clip="true">. Applies to: clip, mask, wrap, abs, truncate, reverse-z.
+description says what a library item is for and when to use it — on components, component sets, variants, tokens and styles only. Plain text, one or two sentences, never rendered; exporters copy it from the source, never write one (RFC-0057).
+
+id names a node so something can point at it: a prop target, a path segment through an instance (target="tab-1/label"). Lowercase kebab-case, written only where something points, unique within its scope — the screen tree of a document, or one component or variant body. A reference that does not resolve is an error (RFC-0046).
+
+source-id is the source tool's own handle for a node, read against source on the <gui> root. It is optional, written by exporters only when the user asks for an export that can go back, and opaque: the format never parses it. A document with any source-id must declare source. What each tool writes is in spec/SOURCES.md (RFC-0046).
+
+detached-from names the component a layout container was detached from, when an exporter could not keep a heavily-overridden instance as an <instance>. It holds a component or variant id declared in the document or its library, and must resolve; it changes nothing on screen. Only <instance> carries component (RFC-0035).
+
+Boolean presence convention: bare attributes without a value are treated as true. <frame clip> = <frame clip="true">. Applies to: clip, mask-invert, wrap, abs, truncate, reverse-z.
+
+Clipping and masks (RFC-0028): clip clips children to the box and its radius; clip-path clips to a shape — inset(), circle(), ellipse() or polygon(), with % of the node's box; mask-src masks everything a container draws through an SVG or raster asset, placed by mask-x, mask-y, mask-width and mask-height, read by mask-mode (alpha or luminance), and cut out instead with mask-invert. The mask attributes mean nothing without mask-src. There is no mask flag on a child and no mask-composite.
 
 | Attribute | Type | Description |
 |---|---|---|
+| `id` | `string` | The node's name in this file, for references: a prop target, a path segment, a link. Lowercase kebab-case, [a-z][a-z0-9-]*. Written only on nodes something points at; unique within its scope (RFC-0046). |
+| `source-id` | `string` | The source tool's handle for this node, read against `source` on the root. Opaque, exporters only, written only for round-trip exports (RFC-0046). |
 | `opacity` | `number` | Layer opacity, 0–1. Omitted when 1. |
 | `blend` | `normal` `multiply` `screen` `overlay` `darken` `lighten` `color-dodge` `color-burn` `hard-light` `soft-light` `difference` `exclusion` `hue` `saturation` `color` `luminosity` `linear-burn` `linear-dodge` | Blend mode against layers below. Omitted when normal. |
-| `mask` | `boolean` | Presence = true. Acts as an alpha mask for subsequent siblings. |
 | `rotation` | `number` | Rotation in degrees. Omitted when 0. |
 | `constraint-h` | `left` `right` `center` `scale` `stretch` | Horizontal pin/resize behavior. Default left (omitted). |
 | `constraint-v` | `center` `scale` `stretch` `top` `bottom` | Vertical pin/resize behavior. Default top (omitted). |
@@ -2832,9 +3187,11 @@ Current version: `0.2` (CCAC model, RFC-0040). The earlier CCACT model included 
 
 # @dotgui/kit
 
-**The dotgui engine in one package.** Everything required to take a `.gui` file
-through its entire life — parse, validate, render, score — lives here, behind one
-version and one install.
+**The dotgui toolkit in one package.** Everything required to take a `.gui` file
+through its entire life — parse, validate, lint, score, pack — lives here, behind
+one version and one install. Drawing is the one renderer's job,
+[`@dotgui/render`](https://www.npmjs.com/package/@dotgui/render) (Rust); the kit
+makes images through it.
 
 ```bash
 bun add @dotgui/kit
@@ -2871,7 +3228,7 @@ flowchart TD
     V -->|"valid"| W["Write → .gui<br/><i>zip markup + assets</i>"]
     W --> Z(["📦 .gui package"])
 
-    V -.->|"optional"| R["Render · <code>/render</code><br/><i>see it · or make preview.webp</i>"]
+    V -.->|"optional"| R["Rasterize · <code>/rasterize</code><br/><i>see it · or make preview.webp</i>"]
     R -.->|"optional preview"| W
     Z -.->|"optional · advisory · consumer decides policy"| S["Score · <code>/score</code><br/><i>quality report — kit takes no action.<br/>A low score is still a valid file.</i>"]
 
@@ -2881,7 +3238,7 @@ flowchart TD
 
 **Only validate is required.** Everything else is à la carte — a tool that just
 needs to produce a `.gui` pulls `validate`, then writes valid markup (+ assets) to
-a zip. Render and score are capabilities you reach for *if you need them*, not
+a zip. Rasterize and score are capabilities you reach for *if you need them*, not
 gates you must pass through.
 
 1. **Validate** — *is this broken?* The one hard check. Illegal/unparseable markup
@@ -2892,11 +3249,9 @@ gates you must pass through.
    asset add/rm, set-preview — is the kit's `package` surface: deterministic file
    operations every tool reuses. It currently lives in the CLI and is the next
    consolidation target; see ARCHITECTURE.md.)*
-3. **Render** *(optional)* — *what does it look like?* The HTML render is the
-   format's reference output. Also feeds the `preview.webp`; the kit rasterizes
-   via `puppeteer-core` by default (opt into full `puppeteer` for a bundled
-   Chromium), falling back to a placeholder preview if no browser is found. See
-   [rasterize](src/rasterize/README.md).
+3. **Rasterize** *(optional)* — *what does it look like?* PNG, WebP or JPEG,
+   and the package's `preview.webp`, drawn by the Rust renderer compiled to
+   WebAssembly — no browser. See [rasterize](src/rasterize/README.md).
 
 **Score is not a mandatory step in packing.** Packing a valid file never requires
 a score. Score is a separate, read-only quality lens you can run on any valid file
@@ -2917,13 +3272,14 @@ own.
 ### Read path — consuming a file
 
 ```
-.gui bytes  →  parse  →  render
-               ─────     ──────
-               /parser   /render
+.gui bytes  →  parse          .gui bytes  →  @dotgui/render
+               ─────                         ──────────────
+               /parser                       pixels: Node, native, <gui-canvas>
 ```
 
-Parse resolves tokens, styles, and modes into a normalized model; render turns
-that model into HTML. That's the whole round trip.
+Parse resolves tokens, styles, and modes into a normalized model, for tools that
+read or transform a design. Showing one is `@dotgui/render`'s: in a page,
+`<gui-canvas>` (or `<gui-embed>` from `@dotgui/embed`); as a file, `/rasterize`.
 
 ---
 
@@ -2931,7 +3287,7 @@ that model into HTML. That's the whole round trip.
 
 The root exports only the canonical **types**. Behaviour lives in subpaths, so a
 consumer only bundles what it imports — import the parser and you don't pull in
-the renderer.
+the WASM renderer.
 
 Each module has its own README with the full API, examples, and use cases —
 linked below.
@@ -2941,23 +3297,25 @@ linked below.
 | `@dotgui/kit` | canonical types for the format | [types](src/schema/README.md) |
 | `@dotgui/kit/validate` | `validate(markup)` → schema errors, or clean | [validate](src/schema/README.md) |
 | `@dotgui/kit/parser` | `parseXml(markup)` → resolved model (tokens/styles/modes resolved) | [parser](src/parser/README.md) |
-| `@dotgui/kit/render` | `render(...)`, `renderToHTML(...)` → HTML (browser-clean) | [render](src/render/README.md) |
 | `@dotgui/kit/score` | `score(...)`, `scorePackage(...)` → CCAC report | [score](src/score/README.md) |
 | `@dotgui/kit/package` | `unpack`/`pack` + read/edit a `.gui` in memory | [package](src/package/README.md) |
 | `@dotgui/kit/lint` | `lintMarkup(...)` → idiom + content findings | [lint](src/lint/README.md) |
 | `@dotgui/kit/autofix` | `autofixMarkup(...)` → deterministic repair | [autofix](src/autofix/README.md) |
-| `@dotgui/kit/rasterize` | `rasterize`/`renderPreview` → image / `preview.webp` | [rasterize](src/rasterize/README.md) |
+| `@dotgui/kit/rasterize` | `rasterize`/`renderPreview` → image / `preview.webp`, via `@dotgui/render` | [rasterize](src/rasterize/README.md) |
+| `@dotgui/kit/edit` | layer ops (`insertAt`, `duplicateAt`, `moveTo`, `wrapAt`, `unwrapAt`, `removeAt`, `elementAt`/`pathOf`), tokens (`addToken`, `setTokenValue`, `renameToken`, `declareModes`), styles (`renameTextStyle`, `renamePaintStyle`), `createComponent` — on a DOM `Document` with selectors (browser, happy-dom) | [edit](src/edit/index.ts) |
+| `@dotgui/kit/diff` | `diffLines`, `diffHunks`, `countChanges` → line diffs of markup | [diff](src/diff/index.ts) |
 
 ### Examples
 
 ```ts
 import { validate } from '@dotgui/kit/validate'
-import { renderToHTML } from '@dotgui/kit/render'
+import { unpack } from '@dotgui/kit/package'
+import { rasterize } from '@dotgui/kit/rasterize'
 import { score } from '@dotgui/kit/score'
 
-const result = validate(markup)        // legal?
-const html   = renderToHTML(model)     // what does it look like?
-const report = score(markup)           // how good is it?
+const result    = validate(markup)                                // legal?
+const { image } = await rasterize(unpack(bytes), { format: 'png' })  // what does it look like?
+const report    = score(markup)                                   // how good is it?
 ```
 
 ---
@@ -2974,12 +3332,11 @@ const report = score(markup)           // how good is it?
   score(markup)                 // Clean reported NA — absent with a reason, never faked
   ```
 
-- **rasterizer** (`render` → `preview.webp`) — **shipped, with a default**. The
-  kit rasterizes via `puppeteer-core` (a *light* install — no bundled Chromium —
-  that drives a system browser). Opt into full `puppeteer` with
-  `DOTGUI_PUPPETEER=full` for a self-contained Chromium. No browser found →
-  placeholder `preview.webp` + a console error, never a hard failure. Full design
-  and limitations: [rasterize](src/rasterize/README.md).
+- **rasterizer** (→ PNG / WebP / JPEG, `preview.webp`) — **shipped**. Drawn by
+  `@dotgui/render`, the Rust renderer compiled to WebAssembly: no browser, same
+  pixels on every machine. A document the renderer refuses gets a placeholder
+  `preview.webp` and a console error, never a hard failure. Full design:
+  [rasterize](src/rasterize/README.md).
 
 The kit stays pure and light; heavy or
 volatile machinery is the consumer's choice.
@@ -2997,7 +3354,7 @@ entirely downstream and never knows, or cares, which one produced the file.
 flowchart LR
     AI(["🤖 AI agent<br/>(host + skill)"]) --> M["✍️ .gui markup"]
     H(["🧑 Human<br/>(CLI / app / editor)"]) --> M
-    M --> K["@dotgui/kit<br/><i>deterministic · no AI</i><br/>validate → render → pack"]
+    M --> K["@dotgui/kit<br/><i>deterministic · no AI</i><br/>validate → rasterize → pack"]
     K -.->|"advisory"| S["score · quality report"]
 ```
 
@@ -3014,15 +3371,13 @@ Everything that touches `.gui` files is a thin consumer of this one engine:
 
 | Consumer | Uses | Role |
 |---|---|---|
-| `@dotgui/cli` | parser · validate · render · score · package · lint · autofix · rasterize | command-line workflow; the AI-free deterministic toolchain |
-| `gui-app` | render · validate · package · lint · autofix | the standalone app — authoring + the preview grid |
-| `gui-figma` | parser · render | Figma plugin (import/round-trip) |
-| `gui-landing` | render | marketing site live previews |
-| `dotgui-vscode` | (planned) validate · render | editor diagnostics + preview |
-| `gui-tools` *(future)* | render → PNG/JPG/PDF/SVG | export platform; more output formats on the same engine |
+| `@dotgui/cli` | parser · validate · score · package · lint · autofix · rasterize | command-line workflow; the AI-free deterministic toolchain |
+| `@dotgui/embed` | package · parser | `<gui-embed>` on any page, drawn by `@dotgui/render`'s `<gui-canvas>` |
+| `gui-figma` | parser | Figma plugin (import/round-trip) |
+| `dotgui-vscode` | (planned) validate | editor diagnostics |
 
-Each one imports the kit and stops reimplementing the engine. A fix to the parser
-or renderer ships once, atomically, to all of them — no version cascade.
+Each one imports the kit and stops reimplementing the rules. A fix to the parser
+or validator ships once, atomically, to all of them — no version cascade.
 
 ---
 
@@ -3031,12 +3386,11 @@ or renderer ships once, atomically, to all of them — no version cascade.
 - **One package, one version.** The engine pieces are tightly coupled and move
   together. No internal version drift.
 - **Subpath exports + tree-shaking.** Use one slice, ship one slice.
-- **Sensible defaults, swappable.** The rasterizer ships a `puppeteer-core`
-  default (light install) you can upgrade to full `puppeteer` or override; the
-  optimizer (unstable) is injected. Defaults work out of the box; nothing heavy is
-  forced.
-- **HTML is the reference output.** Other formats are derived, and live outside
-  the kit.
+- **Sensible defaults.** The rasterizer works out of the box with no browser;
+  the optimizer (unstable) is injected.
+- **One renderer.** `@dotgui/render` (Rust) is the reference output, natively,
+  in Node and in the browser. The kit holds no renderer of its own (see core's
+  GOVERNANCE, *One renderer*).
 
 See [`../ARCHITECTURE.md`](../ARCHITECTURE.md) for the full consolidation decision
 and rationale.
@@ -3089,14 +3443,84 @@ You never unzip it by hand. `gui` treats a `.gui` like a folder — read the mar
 
 ## Commands
 
-### Edit the markup
+### Look and edit in small steps (start here)
+
+An agent rarely needs the whole file. These commands answer in a few lines and
+change one thing at a time, so a big design never has to be read or rewritten
+whole. A layer's **handle** is its path from `<gui>`, like `2.1.0` (library
+nodes read `lib:2.1.0`); handles shift after inserts, moves and deletes, so look
+again after one.
+
+```bash
+gui outline app.gui                    # the layer tree with handles (--depth N, or a handle to start from)
+gui find app.gui 'instance[component=button]'   # CSS selector · -t "copy" text and names · -v "#3B82F6" any value
+gui inspect app.gui 2.1                # one layer, tokens/styles/props resolved
+gui show app.gui 2.1 --depth 2         # its markup, compact
+gui map app.gui                        # the screen at a glance; screens, refs, tokens, styles, components, hardcoded
+gui context app.gui "make the cards rounder"     # what one edit needs, in one answer
+
+gui set app.gui 2.1 radius=12 fill='$surface'    # key= removes an attribute; target: handles or a selector
+gui text app.gui 2.0.1 "3 items"
+gui insert app.gui 2.0 '<text name="Badge" value="Sale" />'      # or --after/--before <handle>; markup on stdin with -
+gui replace|delete|duplicate|move|wrap|unwrap …
+gui tokenize app.gui '#6B7280' muted   # a raw colour → a token, everywhere
+gui rename app.gui surface canvas      # a token, component or style, and every use
+gui token app.gui primary '#1D4ED8'    # add or change a token (a library token changes in the library)
+gui componentize app.gui 2.1 --name Card --also 2.2
+gui apply app.gui '[{"op":"set","target":"2.1","attrs":{"radius":"12"}}, …]'   # several edits, all or nothing
+gui spec radius                        # the element reference, one tag or attribute at a time
+```
+
+Every edit is lint-checked first: **an edit that adds a lint error isn't
+written**, and the errors are the answer (`--force` writes anyway). Any command
+takes `--screen <name>` for another screen of the design (`find --screen all`
+searches them all). `gui outline --help` prints the full guide.
+
+**Which design.** The first argument may be a zipped `app.gui`, a folder-form
+`app.gui/`, a folder of `.guix` files, or one `.guix`. Leave it out to work on
+the screen in the current folder: the only `.guix` there (besides
+`library.guix`), `design.guix`, `--file <path>`, or `$GX_FILE`. A zipped `.gui`
+is read in memory; an edit repacks it and redraws `preview.webp` the way
+`gui write` does (`--no-preview` skips the redraw).
+
+### What changed
+
+```bash
+gui diff app.gui HEAD          # since a commit: what a designer changed, in a few lines
+gui diff app.gui main --raw    # the line diff of the markup instead
+gui diff app.gui               # a zipped .gui: since HEAD · a folder: since its first edit
+gui undo app.gui/              # put back the last edit (folders only)
+```
+
+```
+Card: radius 8→12 · 2.1
+Header: Subtitle removed
+Screen: Total added · 2.4
+token $primary #2563EB→#1D4ED8
+new screen: Profile (profile.guix)
+```
+
+`gui diff <ref>` reads the design at that commit from git (git must be on the
+PATH; nothing else is called). The handle after `·` is where the layer is now.
+
+**Undo** keeps a history only for the folder form (under `.gx/`, which a
+folder-form `.gui` ignores). A zipped `.gui` keeps none: it is one file you
+commit, a history beside it would litter the repo, and edits that would break it
+are never written anyway. Its history is git: `gui diff app.gui` shows what
+changed since HEAD, and `git checkout -- app.gui` puts it back.
+
+### Read and write the whole markup
 
 ```bash
 gui read  app.gui            # print the markup
 gui write app.gui            # read markup from stdin → lint → repack → regenerate preview
 ```
 
-`gui write` is the save step: it lints, **exits non-zero with the errors** if the markup is invalid (nothing is written), and on success repacks the zip and regenerates `preview.webp` so it always matches. Pass `--no-preview` to skip the render for speed.
+`gui write` is the save step for a new design or a rewrite: it lints, **exits
+non-zero with the errors** if the markup is invalid (nothing is written), and on
+success repacks the zip and regenerates `preview.webp` so it always matches.
+Pass `--no-preview` to skip the render for speed. To change part of an existing
+design, the commands above are smaller and safer.
 
 ### Assets & preview (folder-like)
 
@@ -3114,7 +3538,7 @@ gui set-preview app.gui shot.webp
 ### Check
 
 ```bash
-gui lint app.gui            # validate only
+gui lint app.gui            # validate a screen against its library (--screen for another; no argument: the screen here)
 gui lint app.gui --fix      # apply deterministic autofix, write back
 ```
 
@@ -3125,11 +3549,11 @@ gui render app.gui -o out.png   # rasterize to an image (PNG/WEBP/JPEG by extens
 gui open   app.gui              # open in the dotgui viewer
 ```
 
-`render` (and the preview that `gui write` regenerates) drives a **Chromium-based
-browser already installed** on your machine — Chrome, Edge, Brave, or Chromium —
-via puppeteer-core (no bundled browser). Set `PUPPETEER_EXECUTABLE_PATH` to force a
-specific one. If none is found, `render` fails with guidance and `gui write` simply
-skips the preview rather than blocking the save.
+`render` (and the preview that `gui write` regenerates) draws with the dotgui
+renderer — Rust, compiled to WebAssembly, installed with the CLI. No browser. It
+reads your installed fonts and fetches Google fonts and remote images. If a
+document cannot be drawn, `render` says why and `gui write` simply skips the
+preview rather than blocking the save.
 
 ### Inspect
 
@@ -3174,8 +3598,8 @@ After setup, ask any of those tools for a UI "in gui" and it builds it — picki
 
 - **Ephemeral shadow dir** — every asset/markup command unzips → changes → rezips → **deletes** the working dir before exiting. No leftover folders.
 - **Self-cleaning** — the shadow dir lives in one fixed cache (`~/.cache/dotgui/`); on startup `gui` sweeps any stray dir older than a few hours, so a crashed command can't litter your filesystem.
-- **Lint gates everything** — `write`, `add`, `set-preview`, and `pack` all lint before committing. Invalid markup never gets packaged; the command exits non-zero with structured errors.
-- **Preview stays in sync** — `gui write` regenerates `preview.webp` on every successful save.
+- **Lint gates everything** — `write`, `pack` and every edit command lint before committing. Invalid markup never gets packaged; the command exits non-zero with structured errors.
+- **Preview stays in sync** — `gui write` and every edit of a zipped `.gui` redraw `preview.webp`: lossy WebP at quality 80, 2×, at most 1600 px wide (kit's `previewImage`), so a phone screen's preview is tens of KB, not hundreds.
 
 ---
 
@@ -3196,7 +3620,6 @@ After setup, ask any of those tools for a UI "in gui" and it builds it — picki
 ## Roadmap
 
 - `gui mount app.gui` — a live folder that auto-syncs back into the zip (the only persistent mode; cleans up on unmount).
-- `gui diff a.gui b.gui` — structural diff.
 - `gui pull <figma-url>` / `gui push app.gui <figma-url>` — Figma round-trip.
 
 
@@ -3206,8 +3629,10 @@ After setup, ask any of those tools for a UI "in gui" and it builds it — picki
 
 # @dotgui/embed
 
-Render `.gui` files anywhere in the browser. A thin layer over [`@dotgui/kit`](../kit)'s
-renderer — one CDN script, **zero dependencies** for the consumer.
+Render `.gui` files anywhere in the browser. A thin player over
+[`@dotgui/render`](https://www.npmjs.com/package/@dotgui/render)'s `<gui-canvas>` — the
+Rust renderer, compiled to WebAssembly — one CDN script, **zero dependencies** for the
+consumer.
 
 ```html
 <script src="https://unpkg.com/@dotgui/embed"></script>
@@ -3236,8 +3661,9 @@ raw text the HTML parser never touches — so a full `.gui` survives verbatim, i
 tags that collide with HTML void elements (`<col>`, `<img>`). The script is also the
 source of truth: edit it, re-render; copy/download emits it unchanged.
 
-`src` is fetched, unzipped, assets resolved to `blob:` URLs, and rendered — never shown
-raw.
+`src` is fetched and drawn by the renderer, package assets and all — never shown raw.
+Google fonts and remote images load directly; system fonts a page cannot see fall back
+to the bundled Inter.
 
 ## Standalone vs widget — same tag, just attributes
 
@@ -3259,7 +3685,7 @@ raw.
 
 | attr | default | effect |
 |---|---|---|
-| `zoom` | on | scroll/pinch-zoom + drag-pan, and a "Fit" reset button |
+| `zoom` | on | pinch or ⌘/ctrl + wheel to zoom, drag to pan, double-click or "Fit" to reset |
 | `grid` | on | dot-grid canvas background (the dotgui surface) |
 | `download` | off | download the `.gui` file |
 | `copy` | off | copy the `.guix` markup to the clipboard |
@@ -3274,8 +3700,17 @@ The CDN build self-installs. As a module:
 
 ```js
 import { install } from '@dotgui/embed'
-install() // registers <gui-embed>
+install() // registers <gui-embed> (and <gui-canvas>)
 ```
+
+`el.canvas` is the `<gui-canvas>` inside: `modes`, `mode`, `source`, `nodeAt`, `bounds`
+and the `render` / `error` events.
+
+## Accessible by default
+
+The pixels are a canvas, but the element keeps a transparent layer of the document's
+text, image `alt`s and `role=`s (as ARIA) over it — screen readers, find-in-page and
+search engines read what it shows.
 
 ## Build
 
@@ -3284,8 +3719,172 @@ bun run build       # → dist/gui-embed.js (IIFE, CDN) + dist/gui-embed.esm.js
 bun run typecheck
 ```
 
-Everything (`@dotgui/kit` render + parser + package, panzoom, fflate) is bundled into
-one self-contained file. Demo: `embed/demo/index.html`.
+`dist/gui-embed.js` is the player (~30 KB); the renderer's worker, WebAssembly (~1.6 MB
+gzipped) and fonts sit beside it in `dist/` and load on first use, off the main thread.
+The worker can be on another origin, so any CDN works. Demo: `embed/demo/index.html`.
+
+
+---
+
+<!-- section: Changelog -->
+
+
+> What shipped in the .gui format and its tools, newest first. Page: https://dotgui.org/changelog/
+
+## CLI 0.5: look and edit in small steps
+
+2026-11-29 · CLI, Kit · @dotgui/cli 0.5.0, @dotgui/kit 0.4.2
+
+The CLI can now read and change one layer at a time, so an agent (or a person) edits a design without rewriting the whole file.
+
+- **Look:** `gui outline`, `find`, `inspect`, `show`, `map` and `context` answer "what is here" with short handles like `2.1` instead of the full markup.
+- **Edit:** `gui set`, `text`, `insert`, `replace`, `delete`, `duplicate`, `move`, `wrap` and `unwrap` change layers in place; `gui apply` runs several edits as one all-or-nothing batch.
+- **Refactor:** `gui tokenize` turns a raw value into a token everywhere, `gui rename` renames a token, style or component with every use, and `gui componentize` turns layers into a component.
+- **What changed:** `gui diff` summarises a change in a few lines ("Card: radius 8→12"), with `--raw` for the line diff; `gui undo` puts back the last edit on a folder.
+- The separate `gx` tool is merged into `gui`, so there is one command to learn.
+- `@dotgui/kit/edit` and `@dotgui/kit/diff` expose the same layer, token and diff operations as library calls.
+
+[CLI docs](https://dotgui.org/cli)
+
+## Renderer 0.4.2: faster text
+
+2026-11-27 · Renderer · @dotgui/render 0.4.2
+
+Text widths are measured once per layout instead of on every pass, which makes text-heavy screens noticeably faster to draw and to edit live.
+
+- Text measurement is cached across layout passes.
+- The renderer can report the lines a text layer wraps into, so tools can check for clipped or overflowing copy.
+
+## One renderer everywhere
+
+2026-11-23 · Renderer, Kit, CLI, Embed · @dotgui/render 0.4.0, @dotgui/kit 0.4.1, @dotgui/embed 0.4.0, @dotgui/cli 0.4.0
+
+Every tool now draws .gui files with the same native renderer, so a file looks identical in the CLI, on a website and in an agent's preview.
+
+- `@dotgui/render` is published: the native renderer, compiled to WebAssembly, with a `` element.
+- The old HTML renderer is deleted from the kit. There is one implementation of how a .gui file looks, not two that drift apart.
+- `` now draws through ``.
+- `gui render` rasterises with the native renderer.
+- `gui lint` reads spec 0.4.4 and checks a screen against its library, so tokens and components defined in `library.guix` count as defined.
+
+[Embed docs](https://dotgui.org/embed) · [Kit docs](https://dotgui.org/kit)
+
+## Format 0.4: libraries
+
+2026-10-29 · Format, Kit, Renderer · spec 0.4.1 to 0.4.4, @dotgui/kit 0.4.0
+
+The 0.4 chapter is about design systems: a .gui package can be a folder, carry a library directory, describe its components, and link to a library that lives in another package.
+
+- **0.4.1, folder-form packages:** a `.gui` can be a plain folder as well as a zip, so it diffs and merges cleanly in git.
+- **0.4.2, the library directory:** tokens, styles and components can be split across files in a `library/` folder.
+- **0.4.3, description and template:** library items can say what they are for and offer a starting template, so an agent picks the right component.
+- **0.4.4, linked libraries:** a screen can use a library from another package, the way a product file uses a shared design system.
+
+[RFC-0054](https://github.com/dotgui/core/blob/main/rfcs/0054-folder-form-packages.md) · [RFC-0055](https://github.com/dotgui/core/blob/main/rfcs/0055-library-directory.md) · [RFC-0057](https://github.com/dotgui/core/blob/main/rfcs/0057-describing-library-items.md) · [RFC-0056](https://github.com/dotgui/core/blob/main/rfcs/0056-linked-libraries.md)
+
+## Format 0.3.1 to 0.3.11: one decision per release
+
+2026-10-28 · Format, Kit, Renderer · spec 0.3.1 to 0.3.11
+
+The 0.3 chapter shipped as eleven point releases, one accepted RFC each, so what a file can contain is traceable to a single decision. A file declares its full point version and a reader that is too old refuses it honestly.
+
+- **0.3.1** the complete paint model (RFC-0024).
+- **0.3.2** multi-document packages: several screens sharing one `library.guix` (RFC-0042).
+- **0.3.3** standalone `.guix` files as a distribution form; `data:` URIs are not allowed (RFC-0043).
+- **0.3.4** slots: components that take content (RFC-0044).
+- **0.3.5** typed component props, including props bound to `w`, `h`, `x` and `y` (RFC-0034).
+- **0.3.6** `platform` and `source` on `` (RFC-0036).
+- **0.3.7** `id` and opt-in `source-id` on any node, and path targets for props (RFC-0046).
+- **0.3.8** `detached-from`, recording which component a detached layer came from (RFC-0035).
+- **0.3.9** `rgb`, `rgba` and `oklch` colours, and dimension rules (RFC-0033).
+- **0.3.10** `fill` colours text; borders can be outlines (RFC-0022).
+- **0.3.11** `clip`, `clip-path` shapes and `mask-src` on containers (RFC-0028).
+
+[RFC index](https://github.com/dotgui/core/tree/main/rfcs)
+
+## Drafts for 0.5: describe, don't run
+
+2026-10-19 · Format
+
+A batch of draft RFCs sets the direction for 0.5: .gui describes how an interface looks, moves and connects, and stops short of becoming a runtime.
+
+- RFC-0045 **describe, don't run**: what .gui is for, and where it stops.
+- RFC-0048 **motion**: how a design moves, written as a spec rather than code.
+- RFC-0049 **connections**: which element leads where.
+- RFC-0050 **screen and scroll**: screen size, scrolling regions and pinned edges.
+- RFC-0051 images with a source, RFC-0052 variant overrides, RFC-0053 a literal `$` for prices in text.
+- RFC-0047, declared variant axes, was **rejected** and the reasoning is kept in the log.
+
+[RFC-0045](https://github.com/dotgui/core/blob/main/rfcs/0045-describe-dont-run.md) · [RFC-0048](https://github.com/dotgui/core/blob/main/rfcs/0048-motion.md) · [RFC-0049](https://github.com/dotgui/core/blob/main/rfcs/0049-connections.md)
+
+## A native renderer, written in Rust
+
+2026-08-21 · Renderer
+
+Work started on a native renderer with its own parser, layout and scene engines, built for pixel fidelity rather than approximating .gui through HTML and CSS.
+
+- Outlines, corner smoothing and the shadow shorthand.
+- Blend modes, isolation, filters, `z-index` and effect styles.
+- `clip-path`, image masks, mask children and fill styles.
+- Transforms, `aspect-ratio`, font axes, image placement and `href`.
+- Line-breaking control, text spacing, list markers, vertical alignment and baseline shift.
+
+## gui.farm: a library of real .gui files
+
+2026-08-15 · gui.farm
+
+[gui.farm](https://gui.farm) collects .gui screens by platform, colour and role, so people and agents can learn the format from real files.
+
+- Browse by platform, colour taxonomy and UI role, with search.
+- Every screen has a raw `design.guix` URL that returns plain-text markup, with CORS enabled for tools.
+- A contributor workflow: submissions go to a human review queue before they are published.
+
+[gui.farm](https://gui.farm)
+
+## Examples library on dotgui.org
+
+2026-07-23 · Website
+
+dotgui.org gained a browsable examples gallery: every example renders live and shows its full source, with a raw URL agents can read directly.
+
+- Each example page has a `/raw` route that returns the markup as plain text.
+- The homepage shows a moving grid of real examples instead of static images.
+
+[Examples](https://dotgui.org/examples)
+
+## Guides
+
+2026-07-10 · Website
+
+Comparisons and best practices for people evaluating .gui and for agents in the middle of a task.
+
+- Comparisons with CSS, HTML, Figma, screenshots and SVG.
+- Best practices for spacing, structure and prompting an agent to write a well-scored file.
+- Every guide is also in [llms-full.txt](https://dotgui.org/llms-full.txt).
+
+[Guides](https://dotgui.org/guides)
+
+## New dotgui.org
+
+2026-07-05 · Website
+
+A rebuilt website with a new visual theme, a spec reference generated from the format repo, and machine-readable docs.
+
+- The spec reference is generated from `core/spec/spec.json`, so it cannot drift from the format.
+- [llms.txt](https://dotgui.org/llms.txt) and [llms-full.txt](https://dotgui.org/llms-full.txt) give agents the whole spec and toolchain docs in one fetch.
+- FAQ moved to its own page.
+
+## The toolchain on npm
+
+2026-07-04 · Kit, CLI, Embed · @dotgui/kit 0.2.1, @dotgui/cli 0.2.1, @dotgui/embed 0.2.0
+
+The first public packages: the reference engine, the command-line tool and the browser embed.
+
+- `@dotgui/kit`: parser, validator, renderer and quality scorer in one deterministic, AI-free package.
+- `@dotgui/cli`: read, write, lint, render and package .gui files; `gui setup` installs the dotgui skill into AI agents.
+- `@dotgui/embed`: render .gui files on any website with one script tag.
+
+[CLI](https://dotgui.org/cli) · [Kit](https://dotgui.org/kit) · [Embed](https://dotgui.org/embed)
 
 
 ---
@@ -3798,35 +4397,49 @@ Not SVG, because SVG is the geometry answer by design: it has shapes and absolut
 
 ### Versioning, interactivity, and the conformance corpus
 
-Where the format is (v0.2), where it’s going (v1.0 visual completeness, v2.0 motion), and the honest answer to "the ecosystem is the existential question."
+Where the format is (0.4.4, libraries), what comes next (0.5, motion and connections), why 1.0 is a bar and not a date, and the honest answer to "the ecosystem is the existential question."
 
-Two of the most substantive questions raised about the format weren’t about syntax. They were about time and trust: *does it handle component state and interactivity?* and *the ecosystem is the existential question, not the spec.* Both are fair, and both have the same shape of answer: a deliberate order of operations, published in the open, rather than a promise everything already works.
+Two of the most substantive questions raised about the format weren’t about syntax. They were about time and trust: *does it handle component state and interactivity?* and *the ecosystem is the existential question, not the spec.* Both have the same shape of answer: a deliberate order of operations, published in the open as [RFCs](https://github.com/dotgui/core/tree/main/rfcs), rather than a promise that everything already works.
 
-## Where the format is: v0.2, visual first
+## How versions work
 
-The current spec (v0.2) already covers the visual building blocks: [frames, stacks, grids, text, images, shapes](https://dotgui.org/spec/), [tokens](https://dotgui.org/spec/tokens/), styles, variants, fonts, effects, and light/dark modes. The whole point of the 0.x line is to *find what’s still missing on the visual side* and close it, so that v1.0 can credibly claim to describe any static UI completely. That’s the near-term work: coverage of the visual surface, not new capability categories.
+Each minor version is a **chapter**: a themed group of RFCs. Within a chapter, every RFC that lands gets its own point release (`0.3.1`, `0.3.2`, …), so what a file can contain is traceable to one decision. A file declares its full point version (`version="0.4.4"`), because a reader that speaks 0.3.2 cannot read slots from 0.3.4. The version number is a compatibility contract: it tells a renderer whether to proceed or to refuse honestly. Every release is listed in the [changelog](https://dotgui.org/changelog/).
 
-## Interactivity and state: planned for v2.0
+| Version | Chapter | Status |
+| --- | --- | --- |
+| 0.1 | Initial format design | Shipped |
+| 0.2 | Layout API overhaul | Shipped |
+| 0.3 | Vocabulary, visual fidelity, grid, components, package model | Shipped (0.3.11) |
+| 0.4 | Libraries: folders, split libraries, linking | Shipped (0.4.4) |
+| 0.5 | Describe, don’t run: motion and connections | Next |
+| 1.0 | First stable release | When the format is solid |
 
-Today `.gui` describes **components, variants, and styles**, so a button’s hover and pressed *appearances* can exist as variants, but it does not yet describe **behavior**: what triggers a state change, conditional visibility, data binding, or motion. That’s intentional sequencing, not an oversight. The plan is to stabilize the visual format through v1.0 first, then layer motion and richer interactivity on top in v2.0, the same way SVG settled its static drawing model before SMIL animation was built over it. Designing interactivity before the visual base is stable would mean specifying behavior against a moving target.
+## Where the format is: 0.4.4
 
-> **Do:** Practical read for today: use .gui for static screens and multi-state appearance (via variants). Don’t expect it to express runtime behavior or animation yet; that’s the v2.0 line.
+The current spec covers the visual building blocks ([frames, stacks, grids, text, images, shapes](https://dotgui.org/spec/), [tokens](https://dotgui.org/spec/tokens/), styles, fonts, effects, masks, light and dark modes) and a real component model: [components](https://dotgui.org/spec/components/) with typed [props](https://dotgui.org/spec/prop/), [slots](https://dotgui.org/spec/slot/) that take content, and [instances](https://dotgui.org/spec/instance/). The 0.4 chapter added [libraries](https://dotgui.org/spec/library/): a package can be a folder, split its library across files, describe what each component is for, and link to a design system that lives in another package.
+
+## Interactivity and motion: the 0.5 chapter
+
+Today `.gui` describes multi-state *appearance* (a button’s hover and pressed looks as variants) but not **behavior**. The 0.5 chapter starts there, under one rule from [RFC-0045, describe, don’t run](https://github.com/dotgui/core/blob/main/rfcs/0045-describe-dont-run.md): the format describes how a design moves and connects, the way a spec or a handoff document would, and stops short of becoming a runtime. Draft RFCs cover [motion](https://github.com/dotgui/core/blob/main/rfcs/0048-motion.md), [connections](https://github.com/dotgui/core/blob/main/rfcs/0049-connections.md) (which element leads where), and [screens and scrolling](https://github.com/dotgui/core/blob/main/rfcs/0050-screen-and-scroll.md). Data binding and conditional logic stay out of scope: that is what code is for.
+
+> **Do:** Practical read for today: use .gui for screens, flows across screens, design systems, and multi-state appearance. Don’t expect it to express runtime behavior; motion and connections are drafts for 0.5.
 
 ## The ecosystem question, answered honestly
 
-The sharpest critique is historical: SVG and HTML won because standards bodies shipped *thousands of pass/fail conformance tests* alongside reference renderers, so platforms couldn’t diverge silently. XAML, QML, and GTK’s `.ui` each had a single reference implementation, no public test corpus, and each platform drifted until the format stayed an export target. A UI format’s real spec is its conformance corpus, not its prose, and any serious effort has to ship fixtures (nested grids, RTL, intrinsic sizing) before it ships features.
+The sharpest critique is historical: SVG and HTML won because standards bodies shipped *thousands of pass/fail conformance tests* alongside reference renderers, so platforms couldn’t diverge silently. XAML, QML, and GTK’s `.ui` each had a single reference implementation, no public test corpus, and each platform drifted until the format stayed an export target. A UI format’s real spec is its conformance corpus, not its prose.
 
-The format takes that seriously rather than waving it off. Two things already point that direction: the engine is **100% deterministic** (validation, rendering, and scoring make zero AI calls, per [RFC-0010](https://github.com/dotgui/core/blob/main/rfcs/0010-no-ai-in-pipeline.md)), which is a precondition for reproducible pass/fail tests at all; and every change to the format goes through a **public RFC process** in [dotgui/core](https://github.com/dotgui/core), so the edge cases that break naïve renderers (see [RFC-0032](https://github.com/dotgui/core/blob/main/rfcs/0032-grid-system.md) on grids) get argued out in the open before they’re fixed in one implementation’s quirks. The honest status: a growing fixture corpus and a second independent renderer are the work that matters most for the format’s survival, and they’re treated as such, not as something the spec already finished.
+The format takes that seriously. The engine is **100% deterministic** (validation, rendering, and scoring make zero AI calls, per [RFC-0010](https://github.com/dotgui/core/blob/main/rfcs/0010-no-ai-in-pipeline.md)), which is a precondition for reproducible pass/fail tests. Every tool (the CLI, the embed, agent previews) now draws with **one native renderer**, so a file cannot look one way in one tool and another way elsewhere, and that renderer is checked against fixtures for features no example uses. Every change to the format goes through a **public RFC**, including the rejected ones. The honest status: the fixture corpus is growing and a second independent renderer is still the work that matters most, not something already finished.
 
 ## What "1.0" will actually mean
 
-A credible v1.0 is not "more tags." It’s (1) visual completeness, nothing static a designer needs that the format can’t express, and (2) enough of a conformance corpus that two independent renderers agree on the fixtures. Motion, behavior, and data binding are explicitly deferred to v2.0 so that 1.0 can be a stable, testable, boring foundation. That ordering is the roadmap.
+1.0 is a bar, not a date. Staying pre-1.0 keeps every mistake correctable for free, so reaching 1.0 early would be the failure, not the goal. A credible 1.0 means nothing a designer needs that the format can’t describe, and a conformance corpus solid enough that independent renderers agree on it.
 
 **FAQ**
 
-- **Does .gui support interactivity, component state, or animation today?** It supports multi-state appearance through components, variants, and styles, so hover/pressed looks can exist as variants, but not runtime behavior, conditional logic, data binding, or motion. Those are planned for v2.0, after the visual format stabilizes at v1.0. Use .gui for static screens today.
-- **What is the difference between v1.0 and v2.0 on the roadmap?** v1.0 is about visual completeness plus a conformance corpus solid enough that independent renderers agree: a stable, testable static format. v2.0 builds motion and richer interactivity on top of that base, the way SVG added animation after its static model was settled.
-- **How will .gui avoid the fate of XAML, QML, and GTK .ui?** By treating the conformance corpus as the real spec. Those formats kept single reference implementations and no public test suite, so platforms diverged silently. .gui’s engine is fully deterministic (a precondition for reproducible tests) and its changes go through public RFCs; a shared fixture corpus and a second independent renderer are treated as the format’s most important work, not an afterthought.
+- **What version is the .gui format at?** 0.4.4. The 0.3 chapter added components, slots, typed props, masks, and multi-document packages; the 0.4 chapter added libraries (folder packages, a library directory, described components, and linked libraries). Every point release maps to one accepted RFC and is listed in the changelog.
+- **Does .gui support interactivity, component state, or animation today?** It supports multi-state appearance through components, variants, props, and slots, but not runtime behavior. Motion and connections between screens are draft RFCs for the 0.5 chapter, which describes how a design moves rather than running it. Data binding and conditional logic are out of scope.
+- **When will .gui reach 1.0?** When the format is solid, not on a date. 1.0 means the format can describe what designers need and a conformance corpus is strong enough that independent renderers agree. Until then, minor versions keep shipping one RFC at a time.
+- **How will .gui avoid the fate of XAML, QML, and GTK .ui?** By treating the conformance corpus as the real spec. The engine is fully deterministic, every tool draws with one native renderer checked against fixtures, and changes go through public RFCs. A larger fixture corpus and a second independent renderer are treated as the most important work.
 
 ---
 

@@ -12,6 +12,7 @@ be committed up to date:
 
 - `public/sitemap.xml` — `bun run gen:sitemap`
 - `public/llms.txt`, `public/llms-full.txt` — `bun run gen:llms`
+- `public/changelog.xml`, `public/changelog.md` — `bun run gen:changelog` (from `lib/changelog-data.ts`)
 
 A **pre-commit hook** (`.githooks/pre-commit`) does this automatically when you
 change a source file. Activate it once per clone:

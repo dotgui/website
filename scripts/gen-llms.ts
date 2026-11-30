@@ -13,12 +13,14 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { guideEntries, type GuideBlock, type GuideEntry } from '../lib/guides-data'
 import { examples } from '../lib/examples-data'
+import { changelogEntries } from '../lib/changelog-data'
 import { canonicalUrl, SITE_URL } from '../utils/site-url'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '../..')
 const out = (f: string) => join(here, '../public', f)
 const read = (p: string) => readFileSync(join(root, p), 'utf8').trim()
+const readPublic = (f: string) => readFileSync(out(f), 'utf8').trim()
 
 // ── guides-data.ts → markdown ────────────────────────────────────────────
 // Single-sources guide content from lib/guides-data.ts into llms-full.txt,
@@ -90,6 +92,11 @@ Key facts:
 - [@dotgui/embed](${canonicalUrl('/embed')}): render .gui files on any website with one CDN script
 - [Figma plugin](${canonicalUrl('/figma')}): export any Figma layer as a .gui file
 
+## Changelog
+
+- [Changelog](${canonicalUrl('/changelog')}): what shipped in the format and its tools, newest first ([markdown](${SITE_URL}/changelog.md), [RSS](${SITE_URL}/changelog.xml))
+${changelogEntries.slice(0, 5).map(e => `- ${e.date}: [${e.title}](${canonicalUrl('/changelog')}#${e.id})`).join('\n')}
+
 ## Guides
 
 ${guideEntries.map(g => `- [${g.title}](${canonicalUrl(`/guides/${g.slug}`)}): ${g.dek}`).join('\n')}
@@ -126,6 +133,7 @@ const sections: [string, string][] = [
   ['@dotgui/kit  the reference engine', read('kit/README.md')],
   ['@dotgui/cli  the command-line toolchain', read('cli/README.md')],
   ['@dotgui/embed  render .gui in the browser', read('embed/README.md')],
+  ['Changelog', readPublic('changelog.md').replace(/^# .*\n/, '')],
   ['Guides  comparisons and best practices', guideEntries.map(guideToMd).join('\n---\n\n')]
 ]
 
