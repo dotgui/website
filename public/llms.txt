@@ -32,7 +32,9 @@ Key facts:
 
 - [Blog](https://dotgui.org/blog/): launches, decisions and the people building on .gui ([markdown](https://dotgui.org/blog.md), [RSS](https://dotgui.org/blog.xml))
 - 2026-11-24: [One renderer](https://dotgui.org/blog/one-renderer/): Until November, a .gui file could look slightly different depending on which tool drew it. Now every tool draws with the same Rust renderer, and we deleted the other one.
+- 2026-11-12: [Taking .gui to World Usability Day in Munich](https://dotgui.org/blog/world-usability-day-munich/): In November I flew from Dubai to Munich to talk about .gui at World Usability Day. Here is how the day went, what I argued, and the questions a room of seasoned designers asked.
 - 2026-10-30: [Design systems in a file: libraries in .gui 0.4](https://dotgui.org/blog/libraries/): A screen is rarely alone. The 0.4 chapter lets a .gui package carry a design system, split it across files, explain what each part is for, and borrow one from another package.
+- 2026-08-01: [What our first public launch on Reddit taught us](https://dotgui.org/blog/what-reddit-asked/): .gui went public with one post on r/SideProject. It became the subreddit's trending post of the day, and the hundred-odd comments that followed taught us more than months of building alone.
 
 ## Changelog
 

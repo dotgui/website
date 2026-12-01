@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 356" width="1200" height="356" role="img" aria-labelledby="t d" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Where the layout time went before render 0.4.2</title><desc id="d">About 95% of layout time per edit went to measuring every text width again; everything else was about 5%. Layout took 17 to 155 ms per edit.</desc>
+<style>
+.bar{transform-box:fill-box;transform-origin:left center;animation:grow 900ms cubic-bezier(.2,.7,.2,1) both}
+.val{animation:fade 500ms ease-out both}
+@keyframes grow{from{transform:scaleX(0)}}
+@keyframes fade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.bar,.val{animation:none}}
+</style>
+<rect width="1200" height="356" fill="#fafaf7"/>
+<text x="48" y="64" font-size="34" fill="#101010" font-weight="600">Where the layout time went</text><text x="48" y="102" font-size="22" fill="#4a4a44" font-weight="400">Before render 0.4.2, per edit, on the three files above.</text><rect x="48" y="170" width="1104" height="56" rx="6" fill="#f6d6c7"/><path class="bar" style="animation-delay:0ms" d="M48,170h1042.8a6,6 0 0 1 6,6v44a6,6 0 0 1 -6,6h-1042.8z" fill="#eb6834"/><text x="72" y="207" font-size="24" fill="#ffffff" font-weight="600" class="val" style="animation-delay:700ms">~95%  measuring every text width again, even unchanged text</text><text x="1152" y="266" font-size="22" fill="#4a4a44" font-weight="400" text-anchor="end" class="val" style="animation-delay:900ms">everything else ~5%</text><text x="48" y="326" font-size="20" fill="#7d796f" font-weight="400">Layout took 17–155 ms per edit. Reading the file took under 1 ms; repainting took 1–2 ms.</text>
+</svg>

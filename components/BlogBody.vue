@@ -3,6 +3,7 @@
     <template v-for="(block, i) in body" :key="i">
       <p v-if="block.type === 'p'" class="b-p" v-html="block.text" />
       <h2 v-else-if="block.type === 'h2'" class="b-h2">{{ block.text }}</h2>
+      <h3 v-else-if="block.type === 'h3'" class="b-h3">{{ block.text }}</h3>
       <ul v-else-if="block.type === 'list'" class="b-list">
         <li v-for="(item, j) in block.items" :key="j" v-html="item" />
       </ul>
@@ -24,6 +25,10 @@
           </tr>
         </tbody>
       </table>
+      <figure v-else-if="block.type === 'image'" class="b-img b-wide">
+        <img :src="block.src" :alt="block.alt" loading="lazy" decoding="async" />
+        <figcaption v-if="block.caption" v-html="block.caption" />
+      </figure>
       <!-- A live .gui: drawn by <gui-embed> in the browser, with its markup
            beside it so the reader sees the file and the pixels together. -->
       <figure v-else-if="block.type === 'gui'" class="b-gui b-wide">
@@ -72,6 +77,15 @@ defineProps<{ body: BlogBlock[] }>()
   margin: 44px 0 14px;
 }
 
+.b-h3 {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.3;
+  color: var(--ink);
+  margin: 32px 0 10px;
+}
+
 .b-list {
   font-family: var(--sans);
   font-size: 17px;
@@ -118,6 +132,10 @@ defineProps<{ body: BlogBlock[] }>()
 .b-table { width: 100%; border-collapse: collapse; margin: 0 0 28px; font-family: var(--sans); font-size: 14px; }
 .b-table th, .b-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--hairline); }
 .b-table th { font-weight: 600; color: var(--ink); }
+
+.b-img img { display: block; width: 100%; height: auto; border-radius: 16px; background: var(--surface-card); }
+.b-img figcaption { padding: 12px 4px 0; font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--muted); }
+.b-img figcaption :deep(a) { color: var(--muted); }
 
 .b-gui { border: 1px solid var(--hairline); border-radius: 16px; overflow: hidden; background: var(--surface-card); }
 .b-gui-stage { position: relative; }

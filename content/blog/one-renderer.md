@@ -34,25 +34,67 @@ The HTML renderer was frozen first, then deleted from `@dotgui/kit` once nothing
 
 Switching renderers is only worth it if nothing gets worse. Before the switch, the Rust renderer had to agree with the HTML one on page height for the test documents: it matched 44 of 47, and each of the three differences had a known cause. It now runs 464 unit tests and 18 pixel-exact golden images on every change.
 
-Speed came next. An editor redraws on every keystroke and every frame of a drag, so we timed each step of an edit on three of the largest example files:
+Then we measured what people actually feel: how long a preview takes, how fast an edit redraws, what you install, and what a web page downloads.
 
-| Step | Time per edit |
-|---|---|
-| Reading the whole file | under 1 ms |
-| Working out what changed and repainting it | 1 to 2 ms |
-| Layout | 17 to 155 ms |
+### Drawing a preview
 
-Almost all of the layout time, about 95%, was measuring the width of every piece of text again, even text that had not changed. Render 0.4.2 remembers each width it has measured, so an edit only measures what is new. Per keystroke, in WebAssembly:
+Every `gui write` saves a `preview.webp`, every gui.farm upload gets one, and every time an agent looks at its own work it needs one. Before November that meant starting a headless Chrome for each image. We timed the old kit (0.2.1) against `@dotgui/render` 0.4.2 drawing the same example files:
 
-| File | Before | After |
+![Bar chart: drawing a preview image took 2.1 to 5.7 seconds with headless Chrome and 0.15 to 1.6 seconds with the Rust renderer, 3.6 to 20 times faster](/blog/one-renderer/preview-time.svg "Median of 5 runs per file, PNG at 2×, network on, Apple M4 Pro. Chrome launches once per image, as kit 0.2 did.")
+
+| File | Chrome (kit 0.2.1) | Rust (render 0.4.2) | Faster |
+|---|---|---|---|
+| Figma-style design tool | 2.5 s | 0.25 s | 10× |
+| Event booking page | 5.7 s | 1.6 s | 3.6× |
+| Music production DAW | 2.1 s | 0.48 s | 4.4× |
+| Chat app (iOS) | 3.1 s | 0.15 s | 20× |
+
+The event page gains least, most likely because it carries 2.8 MB of photos that both renderers have to decode.
+
+### Redrawing an edit
+
+An editor redraws on every keystroke and every frame of a drag, so we timed each step of an edit on three of the largest example files. Reading the whole file took under 1 ms, and working out what changed and repainting it took 1 to 2 ms. Layout was the problem, at 17 to 155 ms, and almost all of it was one thing:
+
+![Meter: about 95 percent of layout time per edit went to measuring every text width again](/blog/one-renderer/layout-share.svg "Before render 0.4.2, per edit.")
+
+Render 0.4.2 remembers each text width it has measured, so an edit only measures what is new:
+
+![Bar chart: per keystroke, render 0.4.1 took 27, 252 and 43 ms; render 0.4.2 took 4, 7 and 5 ms, all under the 16 ms frame budget](/blog/one-renderer/keystroke.svg "Per keystroke in WebAssembly, bundled Inter only. One frame at 60 fps is 16 ms.")
+
+| File | 0.4.1 | 0.4.2 |
 |---|---|---|
 | Figma-style design tool | 27 ms | 4 ms |
 | Event booking page | 252 ms | 7 ms |
 | Music production DAW | 43 ms | 5 ms |
 
-At 60 frames a second a frame has about 16 ms. Before the change, the largest file could not keep up with typing; now every one of them fits in a frame with room to spare. The drawing is identical, and every test still passes.
+Before the change, the largest file could not keep up with typing; now every one of them fits in a frame with room to spare. The drawing is identical, and every test still passes.
 
-The cost is size: the WebAssembly module is 4.4 MB, or 1.6 MB compressed, and it loads once per page in a worker shared by every drawing on it. In exchange, nobody installs a browser to make a preview, and `@dotgui/kit` dropped Puppeteer entirely.
+### Installing the toolchain
+
+Dropping the HTML renderer also dropped what came with it: Puppeteer, a server-side DOM and a pan-and-zoom library. We installed each package fresh, old and new:
+
+![Bar chart: install size fell from 57.1 to 6.8 MB for kit, 61.1 to 33.2 MB for the CLI, and 57.7 to 11.9 MB for embed](/blog/one-renderer/install-size.svg "node_modules after a fresh install with every dependency. Before, previews also needed Chrome: 2.2 GB more.")
+
+| Package | Before | Now | Packages |
+|---|---|---|---|
+| `@dotgui/kit` | 57.1 MB | 6.8 MB | 45 → 8 |
+| `@dotgui/cli` | 61.1 MB | 33.2 MB | 86 → 67 |
+| `@dotgui/embed` | 57.7 MB | 11.9 MB | 46 → 9 |
+
+And the biggest line is not in the chart: making a preview no longer needs Google Chrome installed at all, which on this machine is 2.2 GB.
+
+### What a web page downloads
+
+This is the one place where the new renderer costs more, so it is worth being plain about it. The old embed drew with HTML in the page itself. The new one is a small page script plus the renderer, compiled to WebAssembly, and a bundled font for text the page cannot load:
+
+![Stacked bar chart: embed 0.2 downloads a 95 KB script; embed 0.4 downloads a 23 KB script, a 1.7 MB WebAssembly renderer and a 352 KB font, 2.1 MB in total](/blog/one-renderer/download.svg "Compressed sizes. The renderer loads once, in a background worker, and the browser caches it.")
+
+| | Page script | Renderer | Font | Total |
+|---|---|---|---|---|
+| embed 0.2 | 95 KB | (HTML in the page) | | 95 KB |
+| embed 0.4 | 23 KB | 1.7 MB | 352 KB | 2.1 MB |
+
+The first .gui a visitor sees costs about 2 MB more. In exchange the page's own script is four times smaller, the drawing happens in a worker instead of on the page's main thread, every embed on the page shares that one worker, and the file looks exactly as it does everywhere else. Making that first download smaller is next on our list.
 
 ## Why this matters for the format
 

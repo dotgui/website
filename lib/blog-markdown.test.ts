@@ -53,6 +53,13 @@ describe('parseBody', () => {
       { type: 'table', head: ['A', 'B'], rows: [['1', '<code>2</code>']] }
     ])
   })
+  test('images: alt required, caption optional, local or https', () => {
+    expect(parseBody('![On stage](/blog/x/a.webp "Photo: **organisers**")')).toEqual([
+      { type: 'image', src: '/blog/x/a.webp', alt: 'On stage', caption: 'Photo: <strong>organisers</strong>' }
+    ])
+    expect(() => parseBody('![](/a.webp)', 'x.md')).toThrow('alt text')
+    expect(() => parseBody('![A](a.webp)', 'x.md')).toThrow('must start with')
+  })
   test('HTML comments are notes, never output; line numbers survive', () => {
     expect(parseBody('<!-- a\nnote -->\nText.\n\n- <!-- TODO --> item')).toEqual([
       { type: 'p', text: 'Text.' },
@@ -61,6 +68,7 @@ describe('parseBody', () => {
     expect(() => parseBody('<!--\n\n-->\n# Bad', 'x.md')).toThrow('x.md:4')
   })
   test('errors name the file and line', () => {
+    expect(parseBody('### Sub')).toEqual([{ type: 'h3', text: 'Sub' }])
     expect(() => parseBody('text\n\n# Title', 'x.md')).toThrow('x.md:3')
     expect(() => parseBody('```txt\nnever closed', 'x.md')).toThrow('never closed')
   })

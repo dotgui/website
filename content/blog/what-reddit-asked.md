@@ -1,78 +1,62 @@
 ---
-title: What 124 Reddit comments taught us about .gui
-dek: In July we introduced .gui on r/SideProject. It reached 126,000 views and 124 comments, most of them hard questions. Four months later, here is what people asked and what we did about each one.
-date: 2026-12-01
-author: The dotgui team
-tags: [ecosystem, decision]
-changelog: [one-renderer, format-0-4-libraries, format-0-3-point-releases, rfcs-0-5-drafts]
-description: The questions developers and designers asked when .gui launched on Reddit, from "so, XAML?" to conformance corpora and layout intent, and how the format, the renderer and gui.farm changed in response over the next four months.
-draft: true
+title: What our first public launch on Reddit taught us
+dek: .gui went public with one post on r/SideProject. It became the subreddit's trending post of the day, and the hundred-odd comments that followed taught us more than months of building alone.
+date: 2026-08-01
+updated: 2026-12-01
+author: Jinson Johny
+tags: [launch, ecosystem]
+changelog: [one-renderer, format-0-4-libraries, gui-farm]
+description: The story of .gui's first public launch on r/SideProject, from 126,000 views and 124 comments to the lessons it taught us. Explain the problem first, the ecosystem matters more than the syntax, renderers define a format, and real files beat promises.
 ---
 
-In late July we posted .gui to [r/SideProject](https://www.reddit.com/r/SideProject/comments/1v4x9gk/i_built_an_open_file_format_for_user_interfaces/) with a short pitch: an open file format for user interfaces, sitting between an image and HTML, easy for people to read and for AI to write. It reached about 126,000 views, 224 upvotes and 124 comments.
+For months, .gui was something I built in my own time, mostly out of sight. In late July I finally wrote a short post for [r/SideProject](https://www.reddit.com/r/SideProject/comments/1v4x9gk/i_built_an_open_file_format_for_user_interfaces/): an open file format for user interfaces, like SVG or PDF, sitting somewhere between an image and HTML. Easy to read, easy to generate, easy for AI to understand. I added a short video, a link to the website and the GitHub repo, and asked for feedback.
 
-The kind comments were lovely, and there were plenty of them, about the idea, the name and the landing page. But the useful ones were the sceptical ones. They were specific, they came from people who had watched UI formats fail before, and almost every one of them changed something we built afterwards.
+I expected a few polite comments. Instead it became the subreddit's trending post of the day, and it has since passed 126,000 views and 124 comments. Some were kind. Many were sceptical, and the sceptical ones were the most valuable thing that happened to the project that month.
 
-## "Intent or geometry?"
+## Lesson 1: explain the problem before the solution
 
-The most upvoted comment named the hardest decision in the format. Store absolute geometry and you have reinvented SVG. Store layout intent and you must commit to one layout model that iOS, Android and the web will each disagree with.
+The first wave of comments asked what .gui was *for*. Some asked why not just use HTML or CSS. Others could not see why anyone would add a step between an idea and a product. One person put it better than I had: I was offering a solution to a problem people did not know they had yet.
 
-.gui stores intent: rows, columns, grids, spacing, sizing, tokens, styles and modes, the things modern UI frameworks actually need. The same commenter then made the point that shaped the next four months: **renderers decide what a format means, not the spec.** Formats that stayed at a single reference implementation ended up as export targets. Mapping onto someone else's layout model, like Figma's, is what forces a spec to be precise where it is still vague.
+They were right. I had described the format, not the pain. Design work lives inside tools; AI is handed screenshots, code or a tool's private data; nothing in between is open, readable and easy to move. Without that story first, .gui just sounds like another framework.
 
-**What we did:** we wrote that trade-off down in [intent vs geometry](/guides/intent-vs-geometry), and a second renderer, written in Rust, became the [only renderer](/blog/one-renderer). Building it found every place the old spec was vague, and each answer went into an RFC.
+**What changed:** within days we published [guides](/guides) that start from the problem: [what problem .gui solves](/guides/what-problem), [why it is not a runtime](/guides/not-a-runtime), and comparisons with [HTML](/guides/vs-html), [CSS](/guides/vs-css) and the rest.
 
-## "So, XAML?"
+## Lesson 2: "so, XAML?" means you need a better comparison
 
-Some version of this came up again and again: XAML, QML, GTK's `.ui`, and the xkcd comic about competing standards. The answer is that they sit at a different layer. Those are UI languages for running applications on one platform. .gui is an exchange format for an interface before it becomes any framework's code: something to preview, edit, version, diff and translate, the way SVG is for graphics.
+The single most repeated reply was some version of "isn't this just XAML?", with QML, GTK's `.ui` and the famous xkcd comic about competing standards close behind. Those are UI languages for running apps on one platform. .gui is meant to be the thing you exchange before an interface becomes any platform's code.
 
-**What we did:** the comparisons became guides, [.gui vs XAML and QML](/guides/vs-xaml), [vs CSS](/guides/vs-css) and [vs HTML](/guides/vs-html), and the line between describing and running became a rule of the format, [RFC-0045, describe, don't run](https://github.com/dotgui/core/blob/main/rfcs/0045-describe-dont-run.md).
+I had that distinction in my head but not on the page. **What changed:** a [.gui vs XAML and QML](/guides/vs-xaml) guide, and later a rule written into the format itself: [describe, don't run](https://github.com/dotgui/core/blob/main/rfcs/0045-describe-dont-run.md).
 
-## "What problem does this actually solve?"
+## Lesson 3: renderers, not syntax, decide what a format is
 
-Several people could not see why anyone would add a step between an idea and a product. One put it more usefully: we were offering a solution to a problem people do not know they have yet, so show real examples first.
+The most upvoted comment cut straight to the hardest decision in the project: does a .gui file store layout intent or absolute geometry? Store geometry and you have reinvented SVG. Store intent and iOS, Android and the web will each disagree with your layout model.
 
-That was fair. Today a developer explores ideas in code, a designer in a design tool, and AI hands back screenshots or a framework's code. .gui is a place in between where ideas are cheap: an agent writes a screen, a person looks at it, edits it, compares it with three alternatives, and only the good one moves on into Figma or a codebase.
+The same person followed up with the line I think about most: what decides this is renderers, not the spec. Formats that stayed at one reference implementation ended up as export targets. Another commenter went further. The syntax is the easy part; what kills every UI format is the lack of a *conformance corpus*, thousands of real cases that every implementation must handle the same way.
 
-**What we did:** [what problem .gui solves](/guides/what-problem) became a guide, and the example gallery grew into [gui.farm](https://gui.farm), a library of real screens across platforms.
+That reframed the whole project for me. A clean spec is not enough. The format is whatever its renderers agree on, tested against real files.
 
-## "The ecosystem question is the existential one"
+## Lesson 4: the ecosystem is the existential question
 
-> The technical design question is interesting but the ecosystem question is the existential one.
+One short comment summed up the risk: the technical design is interesting, but the ecosystem question is the existential one. A format is only as real as the tools that read and write it. Nobody adopts a file nobody else can open.
 
-We agree, and it is the comment we think about most. A format is only as real as the tools that read and write it.
+So the work after Reddit was less about adding features and more about making the format *usable*: a CLI and an agent skill so AI tools can write .gui today, a browser embed, a Figma plugin in progress, and a growing library of real files.
 
-**What we did:** since July, the [CLI](/cli) learned to look at and edit a design one layer at a time, [@dotgui/kit](/kit) and [@dotgui/embed](/embed) moved to the native renderer, a Figma plugin is close, and gui.farm opened to contributions with an agent-facing upload flow.
+## Lesson 5: a good landing page earns you the first read
 
-## "Where is the conformance corpus?"
+A surprising number of comments were about the website. People liked the landing page, and some asked how it was made. (It started life as a .gui file, designed with AI, then turned into the site you are reading.) I have shipped side projects before that nobody looked at twice. This time the first impression bought the idea enough attention for people to argue with it, and that was the point.
 
-One comment carried the history lesson. SVG and HTML did not survive because of their syntax; they survived because the W3C shipped thousands of pass/fail tests alongside reference renderers. XAML, QML and GTK had no public test corpus, every platform drifted, and the formats faded. The advice: ship hard fixtures, nested grids, right-to-left text and intrinsic sizing, before any new feature.
+## The kind ones mattered too
 
-**What we did:** every tool now draws with one renderer, so a fixture has exactly one meaning. That renderer runs pixel-exact golden tests and fixtures for features no example uses, gui.farm doubles as a set of real-world test cases, and the [roadmap](/guides/roadmap) says plainly that a larger corpus and a second independent renderer are the most important work before 1.0.
+Between the hard questions were people who simply got it: comments about the name, about how rare an interesting post in that subreddit was, and one person who said they would follow along to see if it takes off. On a project built mostly alone, those carried a lot of weight.
 
-## "Keep the intent, not just the layout"
+## Update, December 2026
 
-One commenter pointed out that a card grid is easy to generate; the hard part is carrying *why* it is a grid, what data it assumes and what the person is meant to compare. If the next tool only sees geometry, it rebuilds something that looks right and behaves differently.
+Four months on, almost every hard question from that thread turned into work:
 
-**What we did:** .gui already had [semantic roles](/spec/roles) like navigation, tab bar and dialog. Since then, any component, token or style can carry a plain-language [description](/blog/libraries) of what it is for, written for the next person or agent who has to choose it.
+- **Renderers:** a native renderer, written in Rust, became the [only renderer](/blog/one-renderer), so every tool draws a file the same way.
+- **The conformance corpus:** [gui.farm](https://gui.farm) grew into a library of real screens across platforms that doubles as a test bed.
+- **Intent over geometry:** semantic roles came first; since then, any component, token or style can carry a plain description of what it is for.
+- **"Every team has its own components":** the 0.4 chapter added [libraries](/blog/libraries), so a design system travels with the file.
+- **Interactivity:** in July the honest answer was "later". The next chapter of the format now starts on motion and connections between screens.
 
-## "Every team has its own component library"
-
-A practical worry from engineers: if generated output does not map to their own components, developers will look at the preview and rebuild everything anyway.
-
-**What we did:** that is exactly the 0.4 chapter. A package can carry a whole design system, split it into files, and [link a library](/blog/libraries) from another package, so a screen is built from your components, not generic ones.
-
-## "What about interactivity?"
-
-Hover states, toggles, expanding sections, conditional visibility. In July the answer was "later, once the visual format is stable."
-
-**What we did:** the visual format got its components, slots, typed props and libraries first, and the next chapter, 0.5, starts on motion and connections between screens, described as a spec rather than run as code. The drafts are public ([motion](https://github.com/dotgui/core/blob/main/rfcs/0048-motion.md), [connections](https://github.com/dotgui/core/blob/main/rfcs/0049-connections.md)).
-
-## Smaller answers
-
-- **Does it need online AI?** No. AI is one way to write a file; reading, rendering, validating, editing and converting it make zero AI calls.
-- **Is there a compiler?** Not yet. Models are already good at turning a .gui file into framework code, so the gap that mattered more was rendering the format the same way everywhere.
-- **Why XML?** We stress-tested several structures with AI first. An XML-like syntax held up best: easy for people to read, and familiar to models from decades of HTML. Not everyone loves it, and that is a fair objection.
-
-## Thank you
-
-To everyone who took the time to push back: the format is better for it. If you asked a question we got wrong, or one that is still open, the [RFCs are public](https://github.com/dotgui/core/tree/main/rfcs) and every decision is argued there, including the rejected ones.
+To everyone in that thread who pushed back: thank you. The format is better because you did.

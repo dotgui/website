@@ -7,7 +7,7 @@
  * error, not silently dropped.
  *
  *   --- frontmatter (YAML) ---
- *   ## Heading
+ *   ## Heading, ### Subheading
  *   Paragraph text with `code`, **strong**, *em* and [links](/spec).
  *   - list items
  *   > A pull quote
@@ -15,6 +15,7 @@
  *   ```lang title="label"        code block
  *   ```gui height=220 caption="…" live .gui drawing
  *   | table | rows |
+ *   ![alt text](/blog/<slug>/photo.webp "Caption, credit")  a figure
  */
 import { parse as parseYaml } from 'yaml'
 import type { BlogBlock, BlogPost, BlogTag } from './blog-data'
@@ -84,11 +85,22 @@ export function parseBody(md: string, file = 'post.md', lineOffset = 0): BlogBlo
       continue
     }
 
+    // Image on its own line: ![alt](src "caption")
+    const img = line.match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"([^"]*)")?\)\s*$/)
+    if (img) {
+      const [, alt, src, caption] = img
+      if (!alt.trim()) fail(i, 'an image needs alt text: ![what it shows](…)')
+      if (!/^(\/|https:\/\/)/.test(src)) fail(i, `image src must start with / (a file in public/) or https://, got "${src}"`)
+      blocks.push({ type: 'image', src, alt: alt.trim(), ...(caption ? { caption: inline(caption) } : {}) })
+      i++
+      continue
+    }
+
     // Heading (only ## inside a post; the title is the page's h1)
     const h = line.match(/^(#{1,6})\s+(.*)$/)
     if (h) {
-      if (h[1] !== '##') fail(i, `use "##" for section headings (got "${h[1]}"); the title comes from frontmatter`)
-      blocks.push({ type: 'h2', text: h[2].trim() })
+      if (h[1] !== '##' && h[1] !== '###') fail(i, `use "##" for sections and "###" for subsections (got "${h[1]}"); the title comes from frontmatter`)
+      blocks.push({ type: h[1] === '##' ? 'h2' : 'h3', text: h[2].trim() })
       i++
       continue
     }
@@ -133,7 +145,7 @@ export function parseBody(md: string, file = 'post.md', lineOffset = 0): BlogBlo
 
     // Paragraph: consecutive plain lines
     const para: string[] = []
-    while (i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|>|[-*]\s+|\s*\|)/.test(lines[i])) para.push(lines[i++].trim())
+    while (i < lines.length && lines[i].trim() && !/^(```|#{1,6}\s|>|[-*]\s+|\s*\||!\[)/.test(lines[i])) para.push(lines[i++].trim())
     blocks.push({ type: 'p', text: inline(para.join(' ')) })
   }
   return blocks

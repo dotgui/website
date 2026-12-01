@@ -12,13 +12,14 @@ const guideRoutes = guideSlugs.map(slug => `/guides/${slug}`)
 export default defineNuxtConfig({
   // Blog posts are markdown in content/blog; `gen:blog` turns them into
   // lib/blog.json and the feeds. In dev, rerun it whenever a post is saved so
-  // the page updates without a manual step. A bad post logs its error and the
-  // last good blog.json stays in place.
+  // the page updates without a manual step, drafts included so they can be
+  // previewed (the pre-commit hook regenerates without drafts, so none ship).
+  // A bad post logs its error and the last good blog.json stays in place.
   hooks: {
     'builder:watch'(_event, path) {
       if (!/content[\\/]blog[\\/][^\\/]+\.md$/.test(path)) return
       try {
-        execFileSync('bun', ['scripts/gen-blog.ts'], { stdio: 'inherit' })
+        execFileSync('bun', ['scripts/gen-blog.ts', '--drafts'], { stdio: 'inherit' })
       } catch {
         console.error('[blog] gen:blog failed; fix the post above and save again')
       }

@@ -1,77 +1,57 @@
 ---
-title: "Are we designing with AI in the right format? Notes from World Usability Day Munich"
-dek: World Usability Day asks whether what we design is usable. At Munich this year I asked the same question about the tools designers use, now that AI is in the loop, and showed .gui as an experiment toward an answer.
+title: Taking .gui to World Usability Day in Munich
+dek: In November I flew from Dubai to Munich to talk about .gui at World Usability Day. Here is how the day went, what I argued, and the questions a room of seasoned designers asked.
 date: 2026-11-12
 author: Jinson Johny
 tags: [ecosystem]
 changelog: [gui-farm]
-description: Notes from the talk "Are We Designing with AI in the Right Format?" at World Usability Day München 2026. Three paradoxes in today's design tools, what designers can learn from how developers share languages, and the .gui experiment.
-draft: true
+description: A first-person account of presenting .gui at World Usability Day München 2026 in Garching. The idea behind the talk, the demos, and the questions the audience asked about HTML, multiple screens, collaboration, plugins and design systems.
 ---
 
-<!-- DRAFT built from the talk deck. Still open: what the audience asked
-     (a short section near the end), and a public link to the slides or a
-     recording if you want one. Delete these comments before publishing. -->
+On November 12 I was in Garching, just outside Munich, for [World Usability Day München](https://www.gupamuc.de/programm/#wud26-ai-format). It was a long way from Dubai for a thirty-minute slot in the afternoon track, and worth every kilometre.
 
-On November 12, [World Usability Day München](https://www.gupamuc.de/programm/#wud26-ai-format) gathered at the Siemens Technology Center in Garching under the theme *designing a sustainable future with ethical AI*. World Usability Day is about making what we design usable and accessible for the people who use it. My talk asked the same question about designers: **are our own tools and workflows usable, now that AI has joined the loop?**
+![Jinson presenting on stage at World Usability Day München, with the talk's slides on the screen behind](/blog/world-usability-day-munich/on-stage.webp "On stage in Garching. Photo: [World Usability Day München](https://www.gupamuc.de)")
 
+World Usability Day is about making what we design usable for the people who use it. This year's theme was *designing a sustainable future with ethical AI*, and it gave me the angle for my talk. We spend our careers asking whether our products are usable. I wanted to ask the same question about the tools designers work in, now that AI has joined them.
 
-## Developers got AI first
+## The one idea
 
-GitHub Copilot arrived in June 2021, and AI moved into developers' editors almost overnight. Designers waited. AI features came to the big design tools years later, and a wave of new AI-first design tools followed.
+I opened with three questions for the room. If your design tool subscription ended tomorrow, could you still edit your designs? Can you open one design in more than one tool? Can an AI read and change your design without any setup?
 
-The gap was not about talent or interest. It was about format. So the talk opened with three questions, asked of the room:
+Developers can say yes to all three, because their work lives in plain text, in languages every editor and every model understands. That is why AI landed in their tools first and so smoothly. Designers mostly can't, because their work lives inside whichever app they made it in. Developers learn a language; designers learn software.
 
-- If your subscription ended, could you still edit your designs?
-- Can you open one design in more than one tool?
-- Can an AI read and edit your design, with no setup?
+Everything else in the talk followed from that: if design had a portable format of its own, the next AI tool would not have to be another place where your work gets stuck.
 
-For developers the answer to all three is yes: code is plain text in an open language, readable by any editor and any model. For designers, every answer is "it depends on the tool".
+## Showing the experiment
 
-## Three paradoxes
+Then I showed .gui, as an experiment rather than a product: one file, opened and changed in front of the room. A screen switching between light and dark from the same file. Components imported from a library into a new screen. An agent designing a screen by writing .gui directly.
 
-**The file-link paradox.** Design files used to be hard to share. Cloud tools fixed that with a link, and it was a real improvement. But the design now lives inside one tool. It is easier to share and harder to move. Developers kept both: files on disk and the cloud on top, and AI reads files.
+I also shared how the experiment had found its first audience: a Reddit post that turned into [over a hundred hard questions](/blog/what-reddit-asked), and the comment that pushed me to build [gui.farm](https://gui.farm), a growing library of real screens that doubles as a test bed for the format.
 
-**The choice paradox.** One directory lists [104 design tools](https://designtools.fyi), and more arrive every month. Jonny Burch of Hatch described a Wise workshop that touched 60 tools in 90 minutes. More choice should be good, but every new tool is a new place for design to live, so choosing gets harder and moving gets harder still. A fast start is not always a good architecture, and before long companies and designers will build tools of their own.
+## What the room asked
 
-**The connection paradox.** Every pair of tools that need to talk needs a connection, a plugin, an API, an export, and each one costs time and money. The more tools we add, the more connections we maintain, and the less connected we actually are.
+What I did not expect was how many people in the audience had lived through earlier formats. Several had been in this industry long enough to watch file formats rise and fade, and they came with sharp questions.
 
-## What developers got right
+![A full room of attendees at World Usability Day München, watching a talk on the screens at the front](/blog/world-usability-day-munich/audience.webp "The main room at the Siemens Technology Center, Garching. Photo: [World Usability Day München](https://www.gupamuc.de)")
 
-Developers use many editors too. Survey after survey shows a spread of IDEs, and nobody minds, because the editor is not where the work lives. The language is.
+The first, and the most common: **how is this different from HTML?** HTML builds the page you ship. .gui describes an interface before it becomes anyone's code, so it can be previewed, edited and handed between tools and people, much like SVG does for graphics. ([.gui vs HTML](/guides/vs-html) has the longer answer.)
 
-> Developers learn the language. Designers learn the software.
+Someone asked whether **one file can hold more than one artboard**. It can, and I enjoyed telling that story, because it came straight out of testing: one screen per file wasn't enough for real work, so a [.gui package](/spec/package) now holds many screens that share one library.
 
-A developer's skill moves with them from editor to editor. A designer's skill stays inside the app they learned it in. In the spirit of the day's theme, that is the difference between plastic and something sustainable: work that outlives the tool it was made in.
+A few people wanted **multiplayer and editing together**. My answer was that this belongs to the apps, not the format. .gui sits underneath; a tool can build live collaboration on top of it, the way Sketch built its own on top of an open file format.
 
-So the question became: **what if a design were portable?** Nothing about that needs inventing from scratch. Programming languages already show the pattern; design only has to copy the good parts.
+The most practical question was **how do I start using it today?** Right now it is through an AI agent and the [CLI](/cli). For designers who want a visual app, that is the other half of what I'm building, and a .gui design app is on its way.
 
-## A small experiment: .gui
+There was a question about **extensibility**: could people add their own plugins? Not yet, and it is something we are actively thinking about as a team. Whatever we do will go through the same public [RFC process](https://github.com/dotgui/core/tree/main/rfcs) as the rest of the format.
 
-.gui is not a product. It is a way to test that question: an open, plain-text file format for user interfaces that a designer can read, an agent can write, and any tool can open. In the talk I showed it working end to end, in short recordings:
+And from the design systems people in the room: **how would design systems work?** As libraries: tokens, styles and components shared across screens, described for the next person or agent, and linkable from another package. I wrote about that in [Libraries in .gui 0.4](/blog/libraries).
 
-- what a single .gui file holds, from layout and tokens to components and assets;
-- light and dark modes switching from one file;
-- importing a library's components into a new screen;
-- an agent designing and editing a screen by writing .gui directly.
+![Attendees talking at standing tables in the foyer during a break](/blog/world-usability-day-munich/break.webp "Between talks, in the foyer. Photo: [World Usability Day München](https://www.gupamuc.de)")
 
-The format is public at [dotgui.org](/), the toolchain is on npm, and every decision is argued in the open as an [RFC](https://github.com/dotgui/core/tree/main/rfcs).
+## What I took home
 
-## What happened when people saw it
+People were curious and genuinely excited about where this goes, and the veterans in the room shared how earlier formats evolved and what they wished those formats had done differently. That kind of advice is hard to get anywhere else.
 
-The experiment had found an audience before the talk. When I posted it to r/SideProject it became the subreddit's trending post of the day, with over 100,000 views and 120 comments, most of them hard questions. (We wrote up [what Reddit asked](/blog/what-reddit-asked), and what we changed because of it.) It also came up in the Penpot community, in a discussion about whether design tools are becoming irrelevant in the age of AI.
+I closed the talk with Richard Feynman's test for any idea, however beautiful: if it disagrees with experiment, it's wrong. .gui is a guess about what designing with AI should rest on. Munich was one more round of the experiment, and the room made the guess better.
 
-The most useful comment said that the syntax is the easy part. What kills every UI format is the lack of a conformance corpus: real files, including the hard cases, that every implementation must handle the same way.
-
-That is what [gui.farm](https://gui.farm) became: a library of real .gui screens across iOS, Android and the web, in a range of visual styles, from flat to claymorphic. At the time of the talk it held 185 screens, and every page is also served as markdown, so agents can read the library as easily as people can.
-
-## Guesses and experiments
-
-I closed with Richard Feynman's test for any idea, however beautiful: if it disagrees with experiment, it's wrong.
-
-.gui is a guess about what designing with AI should rest on: a shared, open format instead of another tool. The only way to find out whether the guess is right is to keep running the experiment, in public. If you want to run it with us, start with the [spec](/spec), the [guides](/guides) or [gui.farm](https://gui.farm).
-
-<!-- TODO: "What the room asked": two or three questions or pushback from
-     the audience, as its own section above "Guesses and experiments". -->
-
-Thank you to the German UPA Munich team for having me, and to everyone who came to the talk.
+Thank you to the German UPA Munich team for having me, and to everyone who came to the talk. If you were there and want to keep going, the [spec](/spec), the [guides](/guides) and [gui.farm](https://gui.farm) are the best places to start.

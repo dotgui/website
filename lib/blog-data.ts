@@ -17,6 +17,8 @@ export type BlogBlock =
   | GuideBlock
   | { type: 'gui'; code: string; caption?: string; height?: number }
   | { type: 'quote'; text: string }
+  | { type: 'h3'; text: string }
+  | { type: 'image'; src: string; alt: string; caption?: string }
 
 export type BlogTag = 'launch' | 'format' | 'tools' | 'ecosystem' | 'decision'
 
