@@ -1,4 +1,7 @@
 <template>
+  <ClientOnly>
+    <ReleaseBanner />
+  </ClientOnly>
   <NuxtPage />
   <ClientOnly>
     <CookieConsent />

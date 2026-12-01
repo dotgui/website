@@ -1,0 +1,16 @@
+{
+  "repos": [
+    "core",
+    "kit",
+    "render",
+    "cli",
+    "embed"
+  ],
+  "announcement": {
+    "id": "render@v0.4.0",
+    "title": "dotgui renderer 0.4.0",
+    "summary": "Native renderer 0.4.0, reading spec 0.4.4 — the whole 0.3 and 0.4 chapters.",
+    "url": "https://github.com/dotgui/render/releases/tag/v0.4.0",
+    "publishedAt": "2026-10-29T04:32:46Z"
+  }
+}

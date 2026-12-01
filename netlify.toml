@@ -639,3 +639,11 @@
   to = "https://gui.farm/"
   status = 301
   force = true
+
+# The release banner's data (refreshed twice a day by a GitHub Action, which
+# redeploys the site when it changes). Short cache so a new release appears
+# soon after that deploy.
+[[headers]]
+  for = "/release.json"
+  [headers.values]
+    Cache-Control = "public, max-age=600"
