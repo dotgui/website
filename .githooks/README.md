@@ -11,7 +11,7 @@ git config core.hooksPath .githooks
 ## What runs
 
 - **pre-commit** — if a commit stages a source that feeds the generated files
-  (`lib/guides-data.ts`, `lib/spec-data`, `lib/kit-data`, `lib/examples-data`,
+  (`lib/guides-data.ts`, `lib/spec-data`, `lib/kit-data`, `lib/changelog-data`,
   the `gen-*` scripts, `utils/site-url.ts`, or `public/pricing.md`), it
   regenerates `public/sitemap.xml`, `public/llms.txt`, and
   `public/llms-full.txt` and re-stages them.

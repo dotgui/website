@@ -13,27 +13,629 @@
 [build.environment]
   NODE_VERSION = "22"
 
-# "View raw" → the extension-less /examples/<slug>/raw file. Serve it as UTF-8
-# text so the .gui source displays in-browser (GitHub-style) instead of
-# downloading, since Netlify would otherwise default to octet-stream.
-# X-Robots-Tag: noindex — the raw .gui source duplicates the rendered example
-# page, so keep it out of traditional search results (avoids thin/duplicate
-# content and a bad UX landing on raw XML). This does NOT block fetching, so
-# AI crawlers can still read the .gui source, which is on-brand for the format.
-[[headers]]
-  for = "/examples/*/raw"
-  [headers.values]
-    Content-Type = "text/plain; charset=utf-8"
-    X-Robots-Tag = "noindex"
+# @dotgui/kit/render was removed in kit 0.4.1 (one renderer: @dotgui/render).
+# Its old doc page points at the embed page, which covers drawing .gui live.
+[[redirects]]
+  from = "/kit/render"
+  to = "/embed/"
+  status = 301
 
-# "Download .gui" → the extension-less /examples/<slug>/download file (the .gui
-# bundle). Force a download so a direct visit saves the file rather than
-# rendering garbage; the anchor's download attribute supplies the real name.
-# X-Robots-Tag: noindex — a binary download is not a page; keep it out of the
-# search index.
-[[headers]]
-  for = "/examples/*/download"
-  [headers.values]
-    Content-Type = "application/octet-stream"
-    Content-Disposition = "attachment"
-    X-Robots-Tag = "noindex"
+[[redirects]]
+  from = "/kit/render/"
+  to = "/embed/"
+  status = 301
+
+# The examples library moved to gui.farm (2026-12). Every old /examples URL
+# 301s to the same design there; examples with no single match land on a
+# gui.farm search for their name. Specific rules come before the catch-alls.
+[[redirects]]
+  from = "/examples/flight-results-mobile"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results-mobile/"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results-mobile/raw"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results-mobile/download"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-search-results"
+  to = "https://gui.farm/ios/flight-search-results"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-search-results/"
+  to = "https://gui.farm/ios/flight-search-results"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-search-results/raw"
+  to = "https://gui.farm/ios/flight-search-results/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-search-results/download"
+  to = "https://gui.farm/ios/flight-search-results.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/headspace-clone"
+  to = "https://gui.farm/ios/headspace-clone"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/headspace-clone/"
+  to = "https://gui.farm/ios/headspace-clone"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/headspace-clone/raw"
+  to = "https://gui.farm/ios/headspace-clone/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/headspace-clone/download"
+  to = "https://gui.farm/ios/headspace-clone.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/video-editor"
+  to = "https://gui.farm/ios/ipad-video-editor-timeline-productivity-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/video-editor/"
+  to = "https://gui.farm/ios/ipad-video-editor-timeline-productivity-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/video-editor/raw"
+  to = "https://gui.farm/ios/ipad-video-editor-timeline-productivity-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/video-editor/download"
+  to = "https://gui.farm/ios/ipad-video-editor-timeline-productivity-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/instagram-clone"
+  to = "https://gui.farm/ios/instagram-style-social-feed-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/instagram-clone/"
+  to = "https://gui.farm/ios/instagram-style-social-feed-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/instagram-clone/raw"
+  to = "https://gui.farm/ios/instagram-style-social-feed-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/instagram-clone/download"
+  to = "https://gui.farm/ios/instagram-style-social-feed-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/chair"
+  to = "https://gui.farm/ios/chair"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/chair/"
+  to = "https://gui.farm/ios/chair"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/chair/raw"
+  to = "https://gui.farm/ios/chair/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/chair/download"
+  to = "https://gui.farm/ios/chair.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/meridian-flight-results"
+  to = "https://gui.farm/ios/meridian-flight-search-results-travel-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/meridian-flight-results/"
+  to = "https://gui.farm/ios/meridian-flight-search-results-travel-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/meridian-flight-results/raw"
+  to = "https://gui.farm/ios/meridian-flight-search-results-travel-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/meridian-flight-results/download"
+  to = "https://gui.farm/ios/meridian-flight-search-results-travel-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/player"
+  to = "https://gui.farm/ios/player"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/player/"
+  to = "https://gui.farm/ios/player"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/player/raw"
+  to = "https://gui.farm/ios/player/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/player/download"
+  to = "https://gui.farm/ios/player.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/skeuomorphic-music"
+  to = "https://gui.farm/ios/skeuomorphic-now-playing-music-player-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/skeuomorphic-music/"
+  to = "https://gui.farm/ios/skeuomorphic-now-playing-music-player-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/skeuomorphic-music/raw"
+  to = "https://gui.farm/ios/skeuomorphic-now-playing-music-player-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/skeuomorphic-music/download"
+  to = "https://gui.farm/ios/skeuomorphic-now-playing-music-player-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/posthog-analytics"
+  to = "https://gui.farm/ios/posthog-mobile-product-analytics-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/posthog-analytics/"
+  to = "https://gui.farm/ios/posthog-mobile-product-analytics-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/posthog-analytics/raw"
+  to = "https://gui.farm/ios/posthog-mobile-product-analytics-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/posthog-analytics/download"
+  to = "https://gui.farm/ios/posthog-mobile-product-analytics-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/snapchat"
+  to = "https://gui.farm/ios/snapchat-style-camera-social-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/snapchat/"
+  to = "https://gui.farm/ios/snapchat-style-camera-social-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/snapchat/raw"
+  to = "https://gui.farm/ios/snapchat-style-camera-social-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/snapchat/download"
+  to = "https://gui.farm/ios/snapchat-style-camera-social-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-playlist"
+  to = "https://gui.farm/ios/spotify-playlist-music-mobile-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-playlist/"
+  to = "https://gui.farm/ios/spotify-playlist-music-mobile-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-playlist/raw"
+  to = "https://gui.farm/ios/spotify-playlist-music-mobile-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-playlist/download"
+  to = "https://gui.farm/ios/spotify-playlist-music-mobile-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/whoop-dashboard"
+  to = "https://gui.farm/ios/whoop-fitness-tracking-dashboard-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/whoop-dashboard/"
+  to = "https://gui.farm/ios/whoop-fitness-tracking-dashboard-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/whoop-dashboard/raw"
+  to = "https://gui.farm/ios/whoop-fitness-tracking-dashboard-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/whoop-dashboard/download"
+  to = "https://gui.farm/ios/whoop-fitness-tracking-dashboard-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/drift"
+  to = "https://gui.farm/web/drift"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/drift/"
+  to = "https://gui.farm/web/drift"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/drift/raw"
+  to = "https://gui.farm/web/drift/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/drift/download"
+  to = "https://gui.farm/web/drift.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/figma-clone"
+  to = "https://gui.farm/web/figma-style-design-tool-dashboard-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/figma-clone/"
+  to = "https://gui.farm/web/figma-style-design-tool-dashboard-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/figma-clone/raw"
+  to = "https://gui.farm/web/figma-style-design-tool-dashboard-web/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/figma-clone/download"
+  to = "https://gui.farm/web/figma-style-design-tool-dashboard-web.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/design-event-booking"
+  to = "https://gui.farm/web/nexusevent-event-booking-landing-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/design-event-booking/"
+  to = "https://gui.farm/web/nexusevent-event-booking-landing-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/design-event-booking/raw"
+  to = "https://gui.farm/web/nexusevent-event-booking-landing-web/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/design-event-booking/download"
+  to = "https://gui.farm/web/nexusevent-event-booking-landing-web.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/music-production-daw"
+  to = "https://gui.farm/web/oscillate-music-production-daw-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/music-production-daw/"
+  to = "https://gui.farm/web/oscillate-music-production-daw-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/music-production-daw/raw"
+  to = "https://gui.farm/web/oscillate-music-production-daw-web/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/music-production-daw/download"
+  to = "https://gui.farm/web/oscillate-music-production-daw-web.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-desktop"
+  to = "https://gui.farm/web/spotify-desktop-music-player-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-desktop/"
+  to = "https://gui.farm/web/spotify-desktop-music-player-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-desktop/raw"
+  to = "https://gui.farm/web/spotify-desktop-music-player-web/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/spotify-desktop/download"
+  to = "https://gui.farm/web/spotify-desktop-music-player-web.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/sundial-studio"
+  to = "https://gui.farm/web/sundial-product-design-studio-landing-page-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/sundial-studio/"
+  to = "https://gui.farm/web/sundial-product-design-studio-landing-page-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/sundial-studio/raw"
+  to = "https://gui.farm/web/sundial-product-design-studio-landing-page-web/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/sundial-studio/download"
+  to = "https://gui.farm/web/sundial-product-design-studio-landing-page-web.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/farfield"
+  to = "https://gui.farm/web/the-far-field-reading-list-gallery-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/farfield/"
+  to = "https://gui.farm/web/the-far-field-reading-list-gallery-web"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/farfield/raw"
+  to = "https://gui.farm/web/the-far-field-reading-list-gallery-web/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/farfield/download"
+  to = "https://gui.farm/web/the-far-field-reading-list-gallery-web.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results/"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results/raw"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios/design.guix"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/flight-results/download"
+  to = "https://gui.farm/ios/flight-search-results-mobile-travel-ios.gui"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/skeuomorphic-album/*"
+  to = "https://gui.farm/search?q=skeuomorphic+album"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/skeuomorphic-album"
+  to = "https://gui.farm/search?q=skeuomorphic+album"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/bloom-pdp/*"
+  to = "https://gui.farm/search?q=bloom"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/bloom-pdp"
+  to = "https://gui.farm/search?q=bloom"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/posthog-flights/*"
+  to = "https://gui.farm/search?q=posthog"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/posthog-flights"
+  to = "https://gui.farm/search?q=posthog"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/material-expressive-fitness/*"
+  to = "https://gui.farm/search?q=fitness"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/material-expressive-fitness"
+  to = "https://gui.farm/search?q=fitness"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/stride-today/*"
+  to = "https://gui.farm/search?q=stride"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/stride-today"
+  to = "https://gui.farm/search?q=stride"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/dotgui-landing-page/*"
+  to = "https://gui.farm/search?q=landing+page"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/dotgui-landing-page"
+  to = "https://gui.farm/search?q=landing+page"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/echelon-atelier-events/*"
+  to = "https://gui.farm/search?q=events"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/echelon-atelier-events"
+  to = "https://gui.farm/search?q=events"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/premium-baby-accessories/*"
+  to = "https://gui.farm/search?q=accessories"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/premium-baby-accessories"
+  to = "https://gui.farm/search?q=accessories"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples"
+  to = "https://gui.farm/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/examples/*"
+  to = "https://gui.farm/"
+  status = 301
+  force = true

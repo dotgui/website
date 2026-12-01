@@ -52,7 +52,7 @@ export const siteFaq: SiteFaq[] = [
   },
   {
     q: 'How do I render a .gui file on my website?',
-    a: 'Add one CDN script (@dotgui/embed) and drop a <gui-embed> element pointing at your file. It renders the design in place with zero dependencies, with optional zoom, download, copy, and light and dark mode controls. In an application, call @dotgui/kit/render to turn any .gui string into live DOM with one function call.'
+    a: 'Add one CDN script (@dotgui/embed) and drop a <gui-embed> element pointing at your file. It draws the design in place with the native .gui renderer (compiled to WebAssembly), with optional zoom, download, copy, and light and dark mode controls, and keeps its text readable to screen readers and search engines. In an application, import @dotgui/render/canvas and use its <gui-canvas> element directly.'
   },
   {
     q: "How do I export a Figma design to .gui?",

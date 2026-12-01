@@ -6,7 +6,16 @@
   <description>What shipped in the .gui format and its tools.</description>
   <language>en</language>
   <atom:link href="https://dotgui.org/changelog.xml" rel="self" type="application/rss+xml" />
-  <lastBuildDate>Sun, 29 Nov 2026 12:00:00 GMT</lastBuildDate>
+  <lastBuildDate>Tue, 01 Dec 2026 12:00:00 GMT</lastBuildDate>
+  <item>
+    <title>dotgui.org: examples move to gui.farm, one renderer, a Tools menu</title>
+    <link>https://dotgui.org/changelog/#site-december</link>
+    <guid isPermaLink="true">https://dotgui.org/changelog/#site-december</guid>
+    <pubDate>Tue, 01 Dec 2026 12:00:00 GMT</pubDate>
+    <category>Website</category>
+    <category>gui.farm</category>
+    <description>&lt;p&gt;The website catches up with five months of format and tooling work.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Examples now live on &lt;a href="https://gui.farm"&gt;gui.farm&lt;/a&gt;, a larger library of .gui screens. Every old /examples link redirects to the same design there.&lt;/li&gt;&lt;li&gt;The playground and every embedded file draw with &lt;code&gt;@dotgui/render&lt;/code&gt;, the native renderer, so they match the CLI and agent previews.&lt;/li&gt;&lt;li&gt;The spec reference is current with 0.4.4: &lt;a href="https://dotgui.org/spec/package"&gt;multi-document packages and standalone .guix&lt;/a&gt;, &lt;a href="https://dotgui.org/spec/library"&gt;libraries&lt;/a&gt;, &lt;a href="https://dotgui.org/spec/slot"&gt;slots&lt;/a&gt;, &lt;a href="https://dotgui.org/spec/prop"&gt;typed props&lt;/a&gt; and &lt;a href="https://dotgui.org/spec/instance"&gt;instances&lt;/a&gt;.&lt;/li&gt;&lt;li&gt;The CLI page covers the 0.5 look and edit commands; the kit pages add &lt;a href="https://dotgui.org/kit/edit"&gt;/edit&lt;/a&gt; and &lt;a href="https://dotgui.org/kit/diff"&gt;/diff&lt;/a&gt;.&lt;/li&gt;&lt;li&gt;CLI, Kit, Embed and the Figma plugin are grouped under a Tools menu.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://gui.farm"&gt;gui.farm&lt;/a&gt; · &lt;a href="https://dotgui.org/spec"&gt;Spec&lt;/a&gt;&lt;/p&gt;</description>
+  </item>
   <item>
     <title>CLI 0.5: look and edit in small steps</title>
     <link>https://dotgui.org/changelog/#cli-0-5-look-and-edit</link>
@@ -85,7 +94,7 @@
     <guid isPermaLink="true">https://dotgui.org/changelog/#site-examples</guid>
     <pubDate>Thu, 23 Jul 2026 12:00:00 GMT</pubDate>
     <category>Website</category>
-    <description>&lt;p&gt;dotgui.org gained a browsable examples gallery: every example renders live and shows its full source, with a raw URL agents can read directly.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Each example page has a &lt;code&gt;/raw&lt;/code&gt; route that returns the markup as plain text.&lt;/li&gt;&lt;li&gt;The homepage shows a moving grid of real examples instead of static images.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://dotgui.org/examples"&gt;Examples&lt;/a&gt;&lt;/p&gt;</description>
+    <description>&lt;p&gt;dotgui.org gained a browsable examples gallery: every example renders live and shows its full source, with a raw URL agents can read directly.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Each example page has a &lt;code&gt;/raw&lt;/code&gt; route that returns the markup as plain text.&lt;/li&gt;&lt;li&gt;The homepage shows a moving grid of real examples instead of static images.&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;&lt;a href="https://gui.farm"&gt;Now on gui.farm&lt;/a&gt;&lt;/p&gt;</description>
   </item>
   <item>
     <title>Guides</title>

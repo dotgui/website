@@ -3731,6 +3731,20 @@ The worker can be on another origin, so any CDN works. Demo: `embed/demo/index.h
 
 > What shipped in the .gui format and its tools, newest first. Page: https://dotgui.org/changelog/
 
+## dotgui.org: examples move to gui.farm, one renderer, a Tools menu
+
+2026-12-01 · Website, gui.farm
+
+The website catches up with five months of format and tooling work.
+
+- Examples now live on [gui.farm](https://gui.farm), a larger library of .gui screens. Every old /examples link redirects to the same design there.
+- The playground and every embedded file draw with `@dotgui/render`, the native renderer, so they match the CLI and agent previews.
+- The spec reference is current with 0.4.4: [multi-document packages and standalone .guix](https://dotgui.org/spec/package), [libraries](https://dotgui.org/spec/library), [slots](https://dotgui.org/spec/slot), [typed props](https://dotgui.org/spec/prop) and [instances](https://dotgui.org/spec/instance).
+- The CLI page covers the 0.5 look and edit commands; the kit pages add [/edit](https://dotgui.org/kit/edit) and [/diff](https://dotgui.org/kit/diff).
+- CLI, Kit, Embed and the Figma plugin are grouped under a Tools menu.
+
+[gui.farm](https://gui.farm) · [Spec](https://dotgui.org/spec)
+
 ## CLI 0.5: look and edit in small steps
 
 2026-11-29 · CLI, Kit · @dotgui/cli 0.5.0, @dotgui/kit 0.4.2
@@ -3850,7 +3864,7 @@ dotgui.org gained a browsable examples gallery: every example renders live and s
 - Each example page has a `/raw` route that returns the markup as plain text.
 - The homepage shows a moving grid of real examples instead of static images.
 
-[Examples](https://dotgui.org/examples)
+[Now on gui.farm](https://gui.farm)
 
 ## Guides
 

@@ -118,42 +118,8 @@ export const kitModules: KitModule[] = [
       'Token / theme resolution  compute concrete values for any active mode.',
       'Round-trip tooling  Figma import/export reads the resolved model.'
     ],
-    related: ['render', 'score'],
+    related: ['score', 'edit'],
     seo: 'parseXml turns .gui markup into a resolved model with tokens, styles, and modes resolved  DOM-free, runs in the browser, Node, edge, and the Figma sandbox.'
-  },
-  {
-    slug: 'render',
-    name: '/render',
-    tag: 'read',
-    kind: 'blue',
-    api: 'render(…) · renderToHTML(…)',
-    sub: 'the reference output',
-    desc: [
-      'The format’s reference output  render .gui markup to HTML. Browser-clean: no heavy dependencies, no browser engine bundled.',
-      'render draws into a live DOM element and can wrap the result in an interactive pan/zoom canvas; renderToHTML returns an HTML string and can preview any mode (e.g. a dark theme). Rendering to a bitmap is not here  that is /rasterize.'
-    ],
-    signature: `render(code, container, assetMap?, options?): ZoomControl | null\nrenderToHTML(code, assetMap?, options?): string\n\ninterface RenderOptions {\n  zoom?: boolean                 // wrap in a pan/zoom canvas\n  mode?: Record<string, string>  // active mode, e.g. { theme: 'dark' }\n  view?: ZoomView                // restore a saved viewport\n}`,
-    examples: [
-      {
-        label: 'Render into a page (browser)',
-        filename: 'stage.ts',
-        lang: 'ts',
-        code: `import { render } from '@dotgui/kit/render'\n\nconst zoom = render(markup, document.getElementById('stage')!, assetMap, { zoom: true })\nzoom?.(1)   // fit-to-container`
-      },
-      {
-        label: 'Render to a string in another mode',
-        filename: 'dark.ts',
-        lang: 'ts',
-        code: `import { renderToHTML } from '@dotgui/kit/render'\n\nconst darkHtml = renderToHTML(markup, assetMap, { mode: { theme: 'dark' } })`
-      }
-    ],
-    useCases: [
-      'Live preview in an app, the landing site, or a Figma plugin.',
-      'The reference output every other format derives from (PNG/PDF/SVG).',
-      'Feeding a rasterizer  render to HTML, then screenshot to preview.webp.'
-    ],
-    related: ['parser', 'rasterize'],
-    seo: 'render() and renderToHTML() are the reference output of the .gui format  browser-clean HTML from markup, with optional pan/zoom and mode switching.'
   },
   {
     slug: 'score',
@@ -257,7 +223,7 @@ export const kitModules: KitModule[] = [
     ],
     useCases: [
       'gui lint in the CLI.',
-      'gui-app authoring diagnostics.',
+      'Editor diagnostics while authoring.',
       'The skill linter  one rule set, not a re-port.'
     ],
     related: ['autofix', 'validate'],
@@ -293,7 +259,7 @@ export const kitModules: KitModule[] = [
     ],
     useCases: [
       'gui lint --fix in the CLI.',
-      'gui-app  repair on paste or save.',
+      'Editors: repair on paste or save.',
       'Any agent pipeline that wants mechanical mistakes fixed without a round-trip.'
     ],
     related: ['lint'],
@@ -307,31 +273,93 @@ export const kitModules: KitModule[] = [
     api: 'rasterize(…) · renderPreview(…)',
     sub: 'markup → bitmap',
     desc: [
-      'Turns a .gui into a bitmap  most importantly the preview.webp embedded when packing, but also PNG/JPEG for gui render. It renders the .gui with the built render bundle in a headless page, then screenshots the result.',
-      'The kit ships a default rasterizer on puppeteer-core (a light install that drives a system Chromium) and lets you opt into full puppeteer for a bundled browser. If neither finds a browser, packing still succeeds with a placeholder preview and a clear console error  never a hard failure.'
+      'Turns a .gui into a bitmap: most importantly the preview.webp embedded when packing, but also PNG, WebP or JPEG for gui render.',
+      'It draws with @dotgui/render, the native Rust renderer compiled to WebAssembly, in Node or Bun. There is no browser to find or download, and the same file gives the same pixels on every machine. Installed system fonts are read from disk; Google fonts and remote images are fetched (pass network: false to stay offline). It fails soft: packing never breaks because a preview could not be drawn.'
     ],
-    signature: `rasterize(pkg: GuiPackage, opts?): Promise<RasterizeResult>\nrenderPreview(pkg: GuiPackage, opts?): Promise<PreviewResult>\nhasBrowser(engine?: Engine): Promise<boolean>\n\ntype Engine = 'puppeteer-core' | 'puppeteer'   // default via DOTGUI_PUPPETEER`,
+    signature: `rasterize(pkg: GuiPackage, opts?): Promise<RasterizeResult>\nrenderPreview(pkg: GuiPackage): Promise<PreviewResult>\n\ninterface RasterizeOptions {\n  format?: 'webp' | 'png' | 'jpeg'\n  scale?: number                  // default 2\n  mode?: Record<string, string>   // e.g. { theme: 'dark' }\n  network?: boolean               // default true\n  quality?: number                // WebP only: encode lossy\n  maxWidth?: number\n  maxHeight?: number\n}`,
     examples: [
       {
-        label: 'Generate the preview.webp for a package',
-        filename: 'preview.ts',
+        label: 'Render a package to PNG',
+        filename: 'render.ts',
         lang: 'ts',
-        code: `import { renderPreview } from '@dotgui/kit/rasterize'\n\nconst { preview, ok, reason } = await renderPreview(pkg)\n// ok === false → placeholder embedded; reason explains why (e.g. 'no-browser')`
+        code: `import { rasterize } from '@dotgui/kit/rasterize'\n\nconst { image, reason } = await rasterize(pkg, { format: 'png', scale: 2 })\nif (!image) console.error(reason)   // 'no-renderer' | 'render-failed'`
       },
       {
-        label: 'Pick the engine (default is puppeteer-core)',
-        filename: 'engine.ts',
+        label: 'The preview.webp for packing',
+        filename: 'preview.ts',
         lang: 'ts',
-        code: `import { rasterize } from '@dotgui/kit/rasterize'\n\n// bundled, reproducible Chromium  heavier install\nconst out = await rasterize(pkg, { engine: 'puppeteer', format: 'png' })`
+        code: `import { renderPreview } from '@dotgui/kit/rasterize'\n\nconst { webp, placeholder } = await renderPreview(pkg)\n// placeholder === true → a 1×1 stand-in was used, with a console warning`
       }
     ],
     useCases: [
       'The preview.webp embedded at pack time.',
-      'PNG/JPEG export for gui render.',
-      'Any pipeline that needs a bitmap of a .gui.'
+      'PNG, WebP or JPEG export for gui render.',
+      'Letting an agent look at what it wrote, with no browser in the loop.'
     ],
-    related: ['render', 'package'],
-    seo: 'rasterize() and renderPreview() turn a .gui into a bitmap  the preview.webp at pack time, plus PNG/JPEG  driving Chromium via puppeteer-core by default.'
+    related: ['package', 'score'],
+    seo: 'rasterize() and renderPreview() turn a .gui into a bitmap with @dotgui/render, the native renderer as WebAssembly: the preview.webp at pack time, plus PNG, WebP and JPEG, with no browser.'
+  },
+  {
+    slug: 'edit',
+    name: '/edit',
+    tag: 'write',
+    kind: 'purple',
+    api: 'insertAt(…) · renameToken(…) · createComponent(…)',
+    sub: 'structural edits',
+    desc: [
+      'Small, structural edits to a parsed design: layers (insert, duplicate, move, wrap, unwrap, remove), tokens (add, set, rename everywhere, declare modes), styles (rename everywhere) and components (make one from a layer).',
+      'Every function takes a standards DOM Document, or its elements, and changes it in place; parsing and serializing stay with the caller. Layers are addressed by path, a list of child indexes from the root. Some functions use querySelector, so use a DOM with selectors (a browser, or happy-dom in Node). The same operations power the gui CLI\'s edit commands.'
+    ],
+    signature: `elementAt(doc, path: LayerPath): Element | null\npathOf(el: Element): LayerPath\ninsertAt(parent, index, elements): LayerPath[]\nduplicateAt · moveTo · wrapAt · unwrapAt · removeAt\n\naddToken(doc, type, name?, value?): string | null\nsetTokenValue(doc, name, value, mode?): boolean\nrenameToken(doc, from, to): boolean\ndeclareModes(doc, …)\n\nrenameTextStyle · renamePaintStyle\ncreateComponent(doc, path, name): LayerPath | null`,
+    examples: [
+      {
+        label: 'Rename a token and every use of it',
+        filename: 'rename.ts',
+        lang: 'ts',
+        code: `import { renameToken, setTokenValue } from '@dotgui/kit/edit'\n\nconst doc = new DOMParser().parseFromString(markup, 'application/xml')\nrenameToken(doc, 'blue', 'primary')\nsetTokenValue(doc, 'primary', '#1D4ED8')\nsetTokenValue(doc, 'primary', '#60A5FA', { axis: 'theme', value: 'dark' })\nconst next = new XMLSerializer().serializeToString(doc)`
+      },
+      {
+        label: 'Turn a layer into a component',
+        filename: 'componentize.ts',
+        lang: 'ts',
+        code: `import { createComponent, elementAt } from '@dotgui/kit/edit'\n\nconst card = elementAt(doc, [2, 1])          // root → third child → second child\nconst at = createComponent(doc, [2, 1], 'Card')\n// the layer is now <instance component="…"> and its body lives in <components>`
+      }
+    ],
+    useCases: [
+      'gui set, insert, move, wrap, tokenize, rename and componentize in the CLI.',
+      'Design editors that change a file layer by layer.',
+      'Agents editing one part of a screen without rewriting the whole file.'
+    ],
+    related: ['diff', 'parser'],
+    seo: '@dotgui/kit/edit makes structural edits to a .gui document: insert, move, wrap and remove layers, add and rename tokens and styles everywhere, and turn a layer into a component.'
+  },
+  {
+    slug: 'diff',
+    name: '/diff',
+    tag: 'read',
+    kind: 'blue',
+    api: 'diffLines(…) · diffHunks(…)',
+    sub: 'what changed',
+    desc: [
+      'Line diffs of .gui markup: every added, removed and unchanged line, grouped into hunks with context, plus a count of changes. Pure functions on strings, so it runs anywhere.',
+      'Because .gui is plain text with one layer per tag, a markup diff reads as a design diff: a radius from 8 to 12 is one changed line. The gui CLI builds its short change list (gui diff) on top of it.'
+    ],
+    signature: `diffLines(before: string, after: string): DiffLine[]\ndiffHunks(lines: DiffLine[], context = 3): DiffHunk[]\ncountChanges(lines: DiffLine[]): { added: number; removed: number }`,
+    examples: [
+      {
+        label: 'Summarise an edit',
+        filename: 'diff.ts',
+        lang: 'ts',
+        code: `import { countChanges, diffHunks, diffLines } from '@dotgui/kit/diff'\n\nconst lines = diffLines(before, after)\nconst { added, removed } = countChanges(lines)\nfor (const hunk of diffHunks(lines)) console.log(hunk)`
+      }
+    ],
+    useCases: [
+      'gui diff in the CLI.',
+      'Reviewing what an agent changed before accepting it.',
+      'Version history and change lists in an editor.'
+    ],
+    related: ['edit', 'package'],
+    seo: '@dotgui/kit/diff computes line diffs of .gui markup, hunks with context and change counts, so a design change reads as a few changed lines.'
   }
 ]
 

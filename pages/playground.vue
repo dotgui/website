@@ -38,7 +38,7 @@
         <div class="pg-tab-content pg-assets-panel" :class="{ hidden: activeTab !== 'assets' }">
           <div class="pg-assets-list">
             <div v-if="!Object.keys(assets).length" class="pg-assets-empty">
-              upload an image  reference it as <code>$img-1</code> in your code
+              upload an image  reference it as <code>src="assets/upload-1.png"</code> in your code
             </div>
             <div
               v-for="(url, id) in assets"
@@ -67,17 +67,13 @@
               <select
                 class="pg-mode-select"
                 v-model="activeMode[axis.name]"
-                :disabled="!!kitCapabilityError"
                 @change="rerenderCurrent"
               >
                 <option v-for="v in axis.values" :key="v" :value="v">{{ v }}</option>
               </select>
             </label>
           </div>
-          <span class="pg-hint">scroll to pan · ⌘/ctrl-scroll to zoom</span>
-        </div>
-        <div v-if="kitCapabilityError" class="pg-kit-error">
-          {{ kitCapabilityError }}
+          <span class="pg-hint">drag to pan · ⌘/ctrl-scroll to zoom</span>
         </div>
         <div ref="previewEl" class="pg-preview" />
       </div>
@@ -106,17 +102,16 @@ import {
 } from '@codemirror/language'
 import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, startCompletion, type CompletionContext, type CompletionResult } from '@codemirror/autocomplete'
 import { tags } from '@lezer/highlight'
-import { normalizeBooleanAttrs, render } from '@dotgui/kit/render'
-import { parseXml } from '@dotgui/kit/parser'
+import type { GuiCanvas } from '@dotgui/render/canvas'
 import rolesData from '~/lib/roles.json'
 import xmlFormat from 'xml-formatter'
-import { unzip } from 'fflate'
+import { unzip, zipSync, strToU8 } from 'fflate'
 
 definePageMeta({ ssr: false })
 
 // ─── sample ───────────────────────────────────────────────────────────────────
 
-const SAMPLE = `<gui version="0.2" name="Profile">
+const SAMPLE = `<gui version="0.4.4" name="Profile">
   <tokens>
     <color name="bg"      value="#0f172a" />
     <color name="surface" value="#1e293b" />
@@ -134,7 +129,7 @@ const SAMPLE = `<gui version="0.2" name="Profile">
   <col fill="$bg" p="24" gap="20" w="390">
 
     <!-- header card -->
-    <row fill="$surface" radius="$r" p="20" gap="16" align="middle-left">
+    <row fill="$surface" radius="$r" p="20" gap="16" align="middle-left" w="fill">
       <ellipse w="52" h="52" fill="$primary" />
       <col gap="4" w="fill">
         <text value="Alex Chen"
@@ -147,7 +142,7 @@ const SAMPLE = `<gui version="0.2" name="Profile">
     </row>
 
     <!-- stats row -->
-    <row gap="12">
+    <row gap="12" w="fill">
       <col fill="$surface" radius="$r" p="16" gap="4" align="top-center" w="fill">
         <text value="248" font-family="Inter" font-size="20"
               font-weight="700" fill="$text" />
@@ -222,7 +217,7 @@ const GUI_ELEMENTS = [
   {
     name: 'gui',
     attrs: [
-      { name: 'version', values: ['0.2'] },
+      { name: 'version', values: ['0.4.4'] },
       { name: 'name' },
     ],
   },
@@ -589,8 +584,15 @@ function guiAttrValueCompletion(ctx: CompletionContext): CompletionResult | null
 
       // Replace current attribute value with the hovered option
       const previewCode = baseCode.slice(0, from) + label + baseCode.slice(to)
-      // Defer until CodeMirror adds the element to the DOM
-      setTimeout(() => render(previewCode, wrap), 0)
+      // <gui-embed> draws once CodeMirror attaches the element to the DOM.
+      const embed = document.createElement('gui-embed')
+      embed.setAttribute('grid', 'false')
+      embed.style.cssText = 'display:block;width:100%;height:100%'
+      const script = document.createElement('script')
+      script.type = 'application/gui'
+      script.textContent = previewCode
+      embed.appendChild(script)
+      wrap.appendChild(embed)
       return wrap
     }
   }
@@ -1087,9 +1089,11 @@ const previewEl = ref<HTMLElement | null>(null)
 const fileInputEl = ref<HTMLInputElement | null>(null)
 const guiFileInputEl = ref<HTMLInputElement | null>(null)
 const parseError = ref('')
+// Asset path ("assets/hero.webp") → object URL for the thumbnails; the bytes
+// themselves go into the package the preview draws, as in a real .gui file.
 const assets = ref<Record<string, string>>({})
+const assetBytes = new Map<string, Uint8Array>()
 const copiedId = ref('')
-const kitCapabilityError = ref('')
 
 // ─── token modes (RFC-0037) ───────────────────────────────────────────────────
 // Declared mode axes found in the current code, plus the active value per axis.
@@ -1098,24 +1102,13 @@ type ModeAxis = { name: string; values: string[]; default: string }
 const modeAxes = ref<ModeAxis[]>([])
 const activeMode = ref<Record<string, string>>({})
 let assetCounter = 0
-// kit's render(..., { zoom: true }) wires its own wheel-driven pan/zoom (Panzoom)
-// directly onto previewEl internally  scroll pans, ctrl/cmd-scroll zooms to the
-// cursor (see @dotgui/kit render.ts and how @dotgui/embed's <gui-embed> defers to
-// it). We only keep the returned setter for the resize-refit below; we must NOT
-// also drive zoom from our own wheel handler; a second handler fighting the
-// internal one on every tick is what made zoom "messed up" here previously.
-let zoomCtl: ((f: number, ax?: number, ay?: number) => void) | null = null
-// True once the user has scrolled/panned the preview  same guard @dotgui/embed
-// uses to stop an auto-refit from snapping their view back mid-interaction.
-let userZoomed = false
-let resizeObserver: ResizeObserver | null = null
+// The preview is a <gui-embed> (the native renderer as WebAssembly) with its own
+// pan/zoom and auto-fit; we only reach into its <gui-canvas> to load and select.
+let embedEl: (HTMLElement & { canvas: GuiCanvas; fit(): void }) | null = null
 let editorView: EditorView | null = null
 let lastAttrValFrom = -1
 
 // ─── inspect hover ────────────────────────────────────────────────────────────
-
-let previewNodes: HTMLElement[] = []
-let highlightedEl: HTMLElement | null = null
 
 // OpenTag/SelfClosingTag start position → DFS node index
 // Keyed by the exact character offset of '<' in the source, so it's immune to
@@ -1126,7 +1119,7 @@ const GUI_NODE_TAGS = new Set(['frame', 'stack', 'row', 'col', 'grid', 'group', 
 
 // Walk the syntax tree in document order (= DFS pre-order) and map each GUI
 // element's opening-tag start position to the index it will occupy in
-// previewEl.querySelectorAll('.gui-node').
+// the canvas document's layer elements, in the same order.
 function buildNodePosMap(view: EditorView) {
   const map: Map<number, number> = new Map()
   const state = view.state
@@ -1145,11 +1138,22 @@ function buildNodePosMap(view: EditorView) {
 }
 
 function setInspectHighlight(idx: number) {
-  if (highlightedEl) { highlightedEl.style.boxShadow = ''; highlightedEl = null }
-  if (idx >= 0 && previewNodes[idx]) {
-    highlightedEl = previewNodes[idx]
-    highlightedEl.style.boxShadow = 'inset 0 0 0 2px #0d99ff'
+  const canvas = embedEl?.canvas
+  if (!canvas || !canvas.document) return
+  if (idx < 0) { canvas.select(null); return }
+  let i = 0
+  let id: string | null = null
+  const walk = (el: Element) => {
+    for (const child of Array.from(el.children)) {
+      if (id) return
+      if (GUI_NODE_TAGS.has(child.localName)) {
+        if (i++ === idx) { id = canvas.idOf(child); return }
+      }
+      walk(child)
+    }
   }
+  walk(canvas.document.documentElement)
+  canvas.select(id)
 }
 
 function clearInspectHighlight() {
@@ -1230,6 +1234,7 @@ function onGuiFileUpload(e: Event) {
         const ext = name.split('.').pop() || 'png'
         const blob = new Blob([fileBytes], { type: mimeForExt(ext) })
         newAssets[name] = URL.createObjectURL(blob)
+        assetBytes.set(name, fileBytes)
       }
 
       if (Object.keys(newAssets).length) {
@@ -1246,11 +1251,13 @@ function onFileUpload(e: Event) {
   for (const file of Array.from(files)) {
     const reader = new FileReader()
     reader.onload = ev => {
-      const id = `$img-${++assetCounter}`
-      assets.value[id] = ev.target!.result as string
-      runRender(editorView?.state.doc.toString() ?? '')
+      const ext = (file.name.split('.').pop() || 'png').toLowerCase()
+      const id = `assets/upload-${++assetCounter}.${ext}`
+      const bytes = new Uint8Array(ev.target!.result as ArrayBuffer)
+      assetBytes.set(id, bytes)
+      assets.value = { ...assets.value, [id]: URL.createObjectURL(new Blob([bytes], { type: mimeForExt(ext) })) }
     }
-    reader.readAsDataURL(file)
+    reader.readAsArrayBuffer(file)
   }
   // reset so same file can be re-uploaded
   ;(e.target as HTMLInputElement).value = ''
@@ -1266,7 +1273,9 @@ function copyId(id: string) {
 
 function deleteAsset(id: string) {
   const map = { ...assets.value }
+  if (map[id]) URL.revokeObjectURL(map[id])
   delete map[id]
+  assetBytes.delete(id)
   assets.value = map
 }
 
@@ -1291,54 +1300,25 @@ function rerenderCurrent() {
   runRender(editorView?.state.doc.toString() ?? '')
 }
 
-// The playground pins @dotgui/kit as a regular dependency, so a stale lockfile
-// or an npm dedupe can quietly leave an older kit build installed  one whose
-// parser/render don't understand RFC-0037 token modes yet. Rather than let that
-// fail silently (modes just never switching, with no clue why), probe the
-// installed kit's actual shape once at startup and fail loud if it's missing
-// APIs this page depends on.
-function checkKitCapabilities(): string | null {
-  if (typeof render !== 'function') {
-    return '@dotgui/kit/render does not export render() — kit API not supported by this build.'
-  }
-  if (typeof parseXml !== 'function') {
-    return '@dotgui/kit/parser does not export parseXml() — kit API not supported by this build.'
-  }
-  const probe = parseXml(
-    `<gui version="0.2"><modes><mode name="theme" values="light dark" default="light" /></modes><col w="10" h="10" /></gui>`,
-  )
-  if (!probe || typeof probe.modes !== 'object') {
-    return 'Installed @dotgui/kit does not support token modes (RFC-0037). Upgrade @dotgui/kit.'
-  }
-  if (!probe.modes.theme || !Array.isArray(probe.modes.theme.values)) {
-    return 'Installed @dotgui/kit does not resolve <mode> declarations. Upgrade @dotgui/kit.'
-  }
-  return null
-}
-
-function runRender(code: string) {
-  if (!previewEl.value) return
-  if (kitCapabilityError.value) return
+async function runRender(code: string) {
+  const canvas = embedEl?.canvas
+  if (!canvas) return
   clearInspectHighlight()
   syncModes(code)
-  const mode = { ...activeMode.value }
-  let result: ReturnType<typeof render> = null
   try {
-    result = render(code, previewEl.value, assets.value, { zoom: true, mode })
-  } catch (err) {
-    console.error('[playground] @dotgui/kit render() threw  kit API not supported by this build:', err)
-    parseError.value = 'render error: kit API not supported'
-    return
-  }
-  if (result) {
-    zoomCtl = result
-    userZoomed = false
+    if (assetBytes.size) {
+      // Markup plus its assets, drawn as the .gui package they would ship in.
+      const files: Record<string, Uint8Array> = { 'design.guix': strToU8(code) }
+      for (const [path, bytes] of assetBytes) files[path] = bytes
+      await canvas.loadBytes(zipSync(files, { level: 0 }))
+    } else {
+      await canvas.loadMarkup(code)
+    }
+    canvas.mode = { ...activeMode.value }
     parseError.value = ''
-  } else {
-    zoomCtl = null
-    parseError.value = 'parse error'
+  } catch (err) {
+    parseError.value = String((err as Error)?.message ?? err).split('\n')[0].slice(0, 120) || 'render error'
   }
-  previewNodes = Array.from(previewEl.value.querySelectorAll('.gui-node')) as HTMLElement[]
   if (editorView) buildNodePosMap(editorView)
 }
 
@@ -1371,12 +1351,6 @@ function formatCode() {
 
 onMounted(() => {
   if (!editorEl.value) return
-
-  const capabilityError = checkKitCapabilities()
-  if (capabilityError) {
-    kitCapabilityError.value = capabilityError
-    console.error(`[playground] ${capabilityError}`)
-  }
 
   editorView = new EditorView({
     state: EditorState.create({
@@ -1473,28 +1447,30 @@ onMounted(() => {
     parent: editorEl.value,
   })
 
-  runRender(SAMPLE)
-
-  // The split-pane divider (startDrag) resizes previewEl without a page reflow
-  // event the internal Panzoom instance would otherwise pick up on its own, so
-  // its fit-to-container scale goes stale as soon as the pane is dragged. Refit
-  // on every resize  unless the user has taken over the viewport themselves,
-  // mirroring @dotgui/embed's <gui-embed> auto-refit behavior.
+  // The preview: one <gui-embed> filling the pane. Its own ResizeObserver
+  // keeps it fitted while the split divider is dragged.
   if (previewEl.value) {
-    const markUserZoomed = () => { userZoomed = true }
-    previewEl.value.addEventListener('wheel', markUserZoomed, { passive: true })
-    previewEl.value.addEventListener('pointerdown', markUserZoomed)
-    resizeObserver = new ResizeObserver(() => {
-      if (!userZoomed) zoomCtl?.(1)
+    const embed = document.createElement('gui-embed') as unknown as HTMLElement & { canvas: GuiCanvas; fit(): void }
+    embed.setAttribute('zoom', '')
+    embed.setAttribute('grid', '')
+    embed.style.cssText = 'display:block;width:100%;height:100%'
+    // An empty script keeps <gui-embed> from waiting on inline content of its own.
+    const script = document.createElement('script')
+    script.type = 'application/gui'
+    embed.appendChild(script)
+    previewEl.value.appendChild(embed)
+    embedEl = embed
+    embed.canvas.addEventListener('error', ev => {
+      parseError.value = String((ev as CustomEvent<{ message: string }>).detail.message).split('\n')[0].slice(0, 120)
     })
-    resizeObserver.observe(previewEl.value)
   }
+
+  runRender(SAMPLE)
 })
 
 onBeforeUnmount(() => {
   editorView?.destroy()
-  resizeObserver?.disconnect()
-  resizeObserver = null
+  for (const url of Object.values(assets.value)) URL.revokeObjectURL(url)
 })
 </script>
 

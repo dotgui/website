@@ -1,17 +1,11 @@
 import { specSlugs } from './lib/spec-data'
 import { guideSlugs } from './lib/guides-data'
-import { exampleSlugs, examples } from './lib/examples-data'
 import { SITE_URL } from './utils/site-url'
 
 // Per-element spec pages, prerendered to static HTML for SEO/GEO.
 const specRoutes = specSlugs.map(slug => `/spec/${slug}`)
 // Per-guide pages, same treatment.
 const guideRoutes = guideSlugs.map(slug => `/guides/${slug}`)
-// Per-example detail pages — prerendered so the .gui source is in the HTML.
-const exampleRoutes = examples.map(e => `/examples/${e.slug}`)
-// Raw .gui source endpoints, prerendered to static text so agents/crawlers
-// (and the "View raw" button) get the source with no server round-trip.
-const exampleRawRoutes = examples.map(e => `/examples/${e.slug}/raw`)
 
 export default defineNuxtConfig({
   // Render real HTML so search engines and AI crawlers see content, not an
@@ -53,16 +47,28 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
+    // The renderer's worker loads its WASM and bundled font by relative URL, so
+    // it is served as published (node_modules/@dotgui/render → /render/) rather
+    // than bundled; plugins/gui-embed.client.ts points config.workerUrl at it.
+    publicAssets: [
+      { dir: '../node_modules/@dotgui/render', baseURL: '/render', maxAge: 60 * 60 * 24 * 7 }
+    ],
     prerender: {
       crawlLinks: true,
-      routes: ['/', '/spec', '/spec/roles', '/spec/quality', '/cli', '/kit', '/embed', '/figma', '/faq', '/guides', '/changelog', '/examples', ...specRoutes, ...guideRoutes, ...exampleRoutes, ...exampleRawRoutes]
+      routes: ['/', '/spec', '/spec/roles', '/spec/quality', '/cli', '/kit', '/embed', '/figma', '/faq', '/guides', '/changelog', ...specRoutes, ...guideRoutes]
     }
+  },
+  vite: {
+    // @dotgui/render finds its worker, WASM and bundled font next to its own
+    // module (new URL(..., import.meta.url)); pre-bundling would move the module
+    // away from them. Serve both packages from node_modules as published.
+    optimizeDeps: { exclude: ['@dotgui/render', '@dotgui/embed'] }
   },
   vue: {
     // <gui-embed> is a custom element registered client-side by @dotgui/embed;
     // tell the Vue compiler not to treat it as an unknown Vue component.
     compilerOptions: {
-      isCustomElement: (tag) => tag === 'gui-embed'
+      isCustomElement: (tag) => tag === 'gui-embed' || tag === 'gui-canvas'
     }
   },
   routeRules: {
@@ -77,8 +83,6 @@ export default defineNuxtConfig({
     '/guides': { prerender: true },
     '/changelog': { prerender: true },
     '/guides/**': { prerender: true },
-    '/examples': { prerender: true },
-    '/examples/**': { prerender: true },
     // CodeMirror + panzoom editor  no SEO value, keep it a client-only SPA.
     '/playground': { ssr: false }
   },

@@ -12,7 +12,6 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { guideEntries, type GuideBlock, type GuideEntry } from '../lib/guides-data'
-import { examples } from '../lib/examples-data'
 import { changelogEntries } from '../lib/changelog-data'
 import { canonicalUrl, SITE_URL } from '../utils/site-url'
 
@@ -88,8 +87,9 @@ Key facts:
 ## Toolchain
 
 - [gui CLI](${canonicalUrl('/cli')}): read, write, lint, render, and package .gui files; \`gui setup\` installs the dotgui skill into AI agents
-- [@dotgui/kit](${canonicalUrl('/kit')}): the reference engine  parser, validator, renderer, scorer in one deterministic package
-- [@dotgui/embed](${canonicalUrl('/embed')}): render .gui files on any website with one CDN script
+- [@dotgui/kit](${canonicalUrl('/kit')}): the reference engine  parser, validator, linter, scorer, editor, rasterizer in one deterministic package
+- [@dotgui/render](https://www.npmjs.com/package/@dotgui/render): the renderer  .gui drawn by Rust, compiled to WebAssembly, for Node and the browser (<gui-canvas>)
+- [@dotgui/embed](${canonicalUrl('/embed')}): draw .gui files on any website with one CDN script, over @dotgui/render
 - [Figma plugin](${canonicalUrl('/figma')}): export any Figma layer as a .gui file
 
 ## Changelog
@@ -103,16 +103,10 @@ ${guideEntries.map(g => `- [${g.title}](${canonicalUrl(`/guides/${g.slug}`)}): $
 
 ## Examples
 
-Real .gui files to read and learn from. Each page renders the file live and
-shows its full source; the raw design.guix links below return the plain-text
-.gui markup directly — no download or unzip needed.
-
-${examples
-    .map(
-      e =>
-        `- [${e.title}](${canonicalUrl(`/examples/${e.slug}`)}) — ${e.category}${e.description ? `; ${e.description}` : ''} · [raw source](${SITE_URL}${e.raw})`
-    )
-    .join('\n')}
+Real .gui files live at [gui.farm](https://gui.farm), a library of .gui screens by
+platform, colour and role. Every screen has a raw markup URL that returns plain-text
+.gui directly: \`https://gui.farm/<platform>/<slug>/design.guix\`. Its own index for
+agents is [gui.farm/llms.txt](https://gui.farm/llms.txt).
 
 ## Pricing
 

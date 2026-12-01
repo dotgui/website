@@ -46,6 +46,22 @@ const RFC = (n: string) => `https://github.com/dotgui/core/blob/main/rfcs/${n}`
 
 export const changelogEntries: ChangelogEntry[] = [
   {
+    id: 'site-december',
+    date: '2026-12-01',
+    title: 'dotgui.org: examples move to gui.farm, one renderer, a Tools menu',
+    areas: ['site', 'farm'],
+    versions: [],
+    summary: 'The website catches up with five months of format and tooling work.',
+    items: [
+      'Examples now live on <a href="https://gui.farm">gui.farm</a>, a larger library of .gui screens. Every old /examples link redirects to the same design there.',
+      'The playground and every embedded file draw with <code>@dotgui/render</code>, the native renderer, so they match the CLI and agent previews.',
+      'The spec reference is current with 0.4.4: <a href="/spec/package">multi-document packages and standalone .guix</a>, <a href="/spec/library">libraries</a>, <a href="/spec/slot">slots</a>, <a href="/spec/prop">typed props</a> and <a href="/spec/instance">instances</a>.',
+      'The CLI page covers the 0.5 look and edit commands; the kit pages add <a href="/kit/edit">/edit</a> and <a href="/kit/diff">/diff</a>.',
+      'CLI, Kit, Embed and the Figma plugin are grouped under a Tools menu.'
+    ],
+    links: [{ label: 'gui.farm', href: 'https://gui.farm' }, { label: 'Spec', href: '/spec' }]
+  },
+  {
     id: 'cli-0-5-look-and-edit',
     date: '2026-11-29',
     title: 'CLI 0.5: look and edit in small steps',
@@ -193,7 +209,7 @@ export const changelogEntries: ChangelogEntry[] = [
       'Each example page has a <code>/raw</code> route that returns the markup as plain text.',
       'The homepage shows a moving grid of real examples instead of static images.'
     ],
-    links: [{ label: 'Examples', href: '/examples' }]
+    links: [{ label: 'Now on gui.farm', href: 'https://gui.farm' }]
   },
   {
     id: 'site-guides',

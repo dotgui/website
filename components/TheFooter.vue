@@ -12,7 +12,7 @@
           <NuxtLink to="/spec/roles">Roles</NuxtLink>
           <NuxtLink to="/spec/quality">Quality</NuxtLink>
           <NuxtLink to="/playground">Playground</NuxtLink>
-          <NuxtLink to="/examples">Examples</NuxtLink>
+          <a href="https://gui.farm" target="_blank" rel="noopener">Examples on gui.farm ↗</a>
           <NuxtLink to="/faq">FAQ</NuxtLink>
           <NuxtLink to="/changelog">Changelog</NuxtLink>
         </div>

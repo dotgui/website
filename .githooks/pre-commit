@@ -14,7 +14,7 @@
 set -e
 
 # Only run when a source that feeds the generators is staged.
-if ! git diff --cached --name-only | grep -qE '^(lib/(guides-data|spec-data|kit-data|examples-data|changelog-data)\.ts|scripts/gen-(sitemap|llms|changelog-feed)\.ts|utils/site-url\.ts|public/pricing\.md)$'; then
+if ! git diff --cached --name-only | grep -qE '^(lib/(guides-data|spec-data|kit-data|changelog-data)\.ts|scripts/gen-(sitemap|llms|changelog-feed)\.ts|utils/site-url\.ts|public/pricing\.md)$'; then
   exit 0
 fi
 

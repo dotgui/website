@@ -253,12 +253,12 @@
           <NuxtLink class="prod reveal" to="/kit" style="background:var(--yellow);color:var(--ink)">
             <div class="top"><span class="pkg" style="color:#8a6a00">@dotgui/kit</span><svg viewBox="0 0 24 24" fill="none" stroke="#101010" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
             <h3>The engine keeps it honest</h3>
-            <p style="color:#4a3d08">Parse, validate, render, lint, autofix, score:one deterministic package. A low score is still a valid file.</p>
+            <p style="color:#4a3d08">Parse, validate, lint, autofix, score, edit, diff:one deterministic package. A low score is still a valid file.</p>
           </NuxtLink>
           <NuxtLink class="prod reveal" to="/embed" style="background:var(--green);color:#fff">
             <div class="top"><span class="pkg" style="color:#cdebd8">@dotgui/embed</span><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
             <h3>One script renders it</h3>
-            <p style="color:#dcf2e4">A CDN script and a gui-embed element render any .gui on any page. A Figma plugin to move files in and out of design tools is coming soon.</p>
+            <p style="color:#dcf2e4">A CDN script and a gui-embed element draw any .gui on any page, with the same native renderer the CLI and agents use. A Figma plugin to move files in and out of design tools is coming soon.</p>
           </NuxtLink>
         </div>
       </div>
@@ -268,43 +268,34 @@
       <div class="wrap">
         <p class="kicker reveal">THE LIBRARY</p>
         <h2 class="reveal">The proof is in the files.</h2>
-        <p class="lede reveal">Real <code>.gui</code> files — every one is plain text you can read, preview, and download. Some are ambitious clones of complex, well-known interfaces (Spotify, Figma, Instagram and more). They're here to show the format can carry a serious, real-world design end to end — not to reproduce anyone's product.</p>
+        <p class="lede reveal">Real <code>.gui</code> files live on <a href="https://gui.farm" target="_blank" rel="noopener">gui.farm</a>, our library of screens by platform, colour and role. Every one is plain text you can read, preview, and download. Some are ambitious studies of complex, well-known interfaces, there to show the format can carry a serious design end to end, not to reproduce anyone's product.</p>
       </div>
 
       <div class="marquee reveal" aria-hidden="true">
-        <div class="marquee-row">
-          <div class="marquee-track">
-            <NuxtLink
-              v-for="(ex, i) in [...libraryRowTop, ...libraryRowTop]"
-              :key="`t-${i}`"
-              :to="`/examples/${ex.slug}`"
+        <div v-for="(row, r) in libraryRows" :key="r" class="marquee-row">
+          <div class="marquee-track" :class="{ reverse: r === 1 }">
+            <a
+              v-for="(ex, i) in [...row, ...row]"
+              :key="`${r}-${i}`"
+              :href="`https://gui.farm/${ex.path}`"
+              target="_blank"
+              rel="noopener"
+              tabindex="-1"
               class="tile"
             >
-              <GuiThumb :ex="ex" />
+              <img :src="`https://gui.farm/${ex.path}/og.png`" :alt="ex.title" width="1200" height="630" loading="lazy" decoding="async" />
               <span class="tile-cap">{{ ex.title }}<b>.gui</b></span>
-            </NuxtLink>
-          </div>
-        </div>
-        <div class="marquee-row">
-          <div class="marquee-track reverse">
-            <NuxtLink
-              v-for="(ex, i) in [...libraryRowBottom, ...libraryRowBottom]"
-              :key="`b-${i}`"
-              :to="`/examples/${ex.slug}`"
-              class="tile"
-            >
-              <GuiThumb :ex="ex" />
-              <span class="tile-cap">{{ ex.title }}<b>.gui</b></span>
-            </NuxtLink>
+            </a>
           </div>
         </div>
       </div>
 
       <div class="wrap">
-        <NuxtLink class="library-cta reveal" to="/examples">
-          View all {{ libraryCount }} examples
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-        </NuxtLink>
+        <a class="library-cta reveal" href="https://gui.farm" target="_blank" rel="noopener">
+          Browse the library on gui.farm
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>
+          <span class="sr-only">(opens gui.farm in a new tab)</span>
+        </a>
       </div>
     </section>
 
@@ -386,7 +377,7 @@
       <div class="wrap foot-links">
         <span>.gui:the open file format for user interfaces</span>
         <span class="r">
-          <NuxtLink to="/spec">spec</NuxtLink><NuxtLink to="/cli">cli</NuxtLink><NuxtLink to="/kit">kit</NuxtLink><NuxtLink to="/embed">embed</NuxtLink><NuxtLink to="/figma">figma</NuxtLink><NuxtLink to="/examples">examples</NuxtLink><NuxtLink to="/faq">faq</NuxtLink><a href="/llms.txt">llms.txt</a><a href="https://github.com/dotgui/core" target="_blank" rel="noopener">github</a>
+          <NuxtLink to="/spec">spec</NuxtLink><NuxtLink to="/cli">cli</NuxtLink><NuxtLink to="/kit">kit</NuxtLink><NuxtLink to="/embed">embed</NuxtLink><NuxtLink to="/figma">figma</NuxtLink><a href="https://gui.farm" target="_blank" rel="noopener">examples ↗</a><NuxtLink to="/faq">faq</NuxtLink><a href="/llms.txt">llms.txt</a><a href="https://github.com/dotgui/core" target="_blank" rel="noopener">github</a>
         </span>
       </div>
       <div class="gridwall" ref="gridwallEl">
@@ -397,26 +388,29 @@
 </template>
 
 <script setup lang="ts">
-import { examples } from '~/lib/examples-data'
+import { formatVersion } from '~/lib/spec-data'
 
 const { track } = useAnalytics()
 
-// Curated highlight reel for the "proof is in the files" marquee — a hand-picked
-// subset of the library (not all 29), balancing mobile and web and leading with
-// the ambitious clones. Order here is the display order.
+// Highlight reel for "the proof is in the files": designs on gui.farm, drawn
+// from each one's social card (/<platform>/<slug>/og.png). Two rows that scroll
+// in opposite directions; each row is doubled in the template for a seamless loop.
 const LIBRARY_PICKS = [
-  'spotify-desktop', 'skeuomorphic-music', 'figma-clone', 'whoop-dashboard',
-  'music-production-daw', 'material-expressive-fitness', 'echelon-atelier-events', 'spotify-playlist'
+  { path: 'web/spotify-desktop-music-player-web', title: 'Spotify desktop' },
+  { path: 'ios/skeuomorphic-now-playing-music-player-ios', title: 'Now playing' },
+  { path: 'web/figma-style-design-tool-dashboard-web', title: 'Design tool' },
+  { path: 'ios/whoop-fitness-tracking-dashboard-ios', title: 'Fitness dashboard' },
+  { path: 'web/oscillate-music-production-daw-web', title: 'Oscillate DAW' },
+  { path: 'ios/chair', title: 'Lindholm chair' },
+  { path: 'web/the-far-field-reading-list-gallery-web', title: 'The Far Field' },
+  { path: 'ios/haven-smart-home-glassmorphism-dashboard-ios', title: 'Haven smart home' },
+  { path: 'ios/halcyon-cinema-seat-selection', title: 'Halcyon cinema' },
+  { path: 'web/tape-terminal-us-momentum-watchlist', title: 'Tape terminal' }
 ]
-const bySlug = new Map(examples.map((e) => [e.slug, e]))
-const libraryTiles = LIBRARY_PICKS.map((s) => bySlug.get(s)).filter((e): e is NonNullable<typeof e> => Boolean(e && e.preview))
-
-// Split across two rows that scroll in opposite directions; each row is
-// duplicated in the template so the CSS loop is seamless.
-const libraryRowTop = libraryTiles.filter((_, i) => i % 2 === 0)
-const libraryRowBottom = libraryTiles.filter((_, i) => i % 2 === 1)
-// The "view all" link still advertises the full library, not the curated count.
-const libraryCount = examples.length
+const libraryRows = [
+  LIBRARY_PICKS.filter((_, i) => i % 2 === 0),
+  LIBRARY_PICKS.filter((_, i) => i % 2 === 1)
+]
 
 const SITE_URL = 'https://dotgui.org'
 // Canonical homepage URL (trailing slash) for structured-data identity refs.
@@ -424,7 +418,7 @@ const HOME_URL = canonicalUrl('/')
 
 // Single source of truth for the freshness signal:used in the visible
 // "Updated" line under the comparison table and the Article dateModified.
-const LAST_UPDATED = '2026-07-07'
+const LAST_UPDATED = '2026-12-01'
 const lastUpdatedLabel = 'July 2026'
 
 usePageSeo({
@@ -455,14 +449,14 @@ useHead({
         '@type': 'SoftwareApplication',
         name: '.gui',
         alternateName: 'dotgui',
-        softwareVersion: '0.2.1',
+        softwareVersion: formatVersion,
         applicationCategory: 'DeveloperApplication',
         operatingSystem: 'Web, macOS, Linux, Windows, any platform',
         description: '.gui is an open, text-based file format for user interfaces. A .gui file is a zip package — XML markup plus assets and a preview — that AI agents can read and write, a deterministic toolchain validates, and any browser or design tool renders. Supports 53 semantic roles, auto-layout stacks, design tokens, and light/dark modes.',
         url: SITE_URL,
         downloadUrl: 'https://www.npmjs.com/package/@dotgui/cli',
         codeRepository: 'https://github.com/dotgui/core',
-        releaseNotes: 'Open source file format with validator, renderer, Figma exporter, and browser embed library.',
+        releaseNotes: 'https://dotgui.org/changelog/',
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         datePublished: '2025-05-15',
@@ -496,7 +490,7 @@ useHead({
 })
 
 // ── hero split: real .gui markup, syntax-highlighted at build time ──
-const HERO_SRC = `<gui version="0.2" name="Oscillate:Music Production">
+const HERO_SRC = `<gui version="0.4.4" name="Oscillate:Music Production">
   <tokens>
     <!-- surfaces -->
     <color name="bg"      value="#0D0E10" />
@@ -1273,13 +1267,14 @@ h2 { font-family: var(--display); font-size: clamp(32px, 3.6vw, 48px); font-weig
 .marquee-track.reverse { animation-direction: reverse; }
 .marquee:hover .marquee-track { animation-play-state: paused; }
 @keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
-/* Uniform, Dribbble-style shots — the framing lives in the shared GuiThumb
-   component, reused here and on the /examples grid. */
-.tile { position: relative; flex: 0 0 auto; width: 375px; display: block; }
+/* Uniform shots: each gui.farm design's social card, which frames the screen on its own colour. */
+.tile { position: relative; flex: 0 0 auto; width: 375px; display: block; border-radius: 14px; overflow: hidden; border: 1px solid var(--hairline); transition: border-color .2s ease; }
+.tile img { display: block; width: 100%; height: auto; aspect-ratio: 1200 / 630; object-fit: cover; background: var(--surface-card); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .tile-cap { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: baseline; padding: 4px 9px; border-radius: 999px; background: rgba(20,19,15,0.72); color: #fff; font-size: 11px; letter-spacing: -0.01em; opacity: 0; transition: opacity .2s ease; }
 .tile-cap b { font-weight: 400; opacity: 0.6; }
 .tile:hover .tile-cap { opacity: 1; }
-.tile:hover :deep(.gui-thumb) { border-color: var(--ink); }
+.tile:hover { border-color: var(--ink); }
 .library-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 26px; font-size: 13px; font-weight: 500; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--hairline); padding-bottom: 3px; transition: border-color .2s ease, gap .2s ease; }
 .library-cta:hover { border-color: var(--ink); gap: 12px; }
 .library-cta svg { width: 17px; height: 17px; }
