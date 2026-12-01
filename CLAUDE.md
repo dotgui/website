@@ -12,6 +12,8 @@ be committed up to date:
 
 - `public/sitemap.xml` — `bun run gen:sitemap`
 - `public/llms.txt`, `public/llms-full.txt` — `bun run gen:llms`
+- `public/changelog.xml`, `public/changelog.md` — `bun run gen:changelog` (from `lib/changelog-data.ts`)
+- `lib/blog.json`, `public/blog.xml`, `public/blog.md` — `bun run gen:blog` (from `content/blog/*.md`)
 
 A **pre-commit hook** (`.githooks/pre-commit`) does this automatically when you
 change a source file. Activate it once per clone:
@@ -30,3 +32,8 @@ If you ever commit with `--no-verify` or from an env without the hook, run
 - Homepage FAQ: `lib/site-faq.ts` (single source for the on-page FAQ and the
   FAQPage JSON-LD — keep them identical).
 - House style: no em/en dashes in prose (reads as an AI tell).
+
+## Blog and changelog
+
+- Changelog: prepend a `ChangelogEntry` to `lib/changelog-data.ts`, one per shipped change (what, versions, RFCs).
+- Blog: one markdown file per post in `content/blog/<slug>.md` (copy `content/blog/_template.md`; frontmatter documents every field, `draft: true` keeps it off the site). Link the changelog entries it explains via `changelog: [ids]`. A ```` ```gui ```` fence draws live `.gui` markup; `gen:blog` validates it and fails on bad posts. `nuxt dev` regenerates on save, drafts included for preview; the pre-commit hook always strips drafts.

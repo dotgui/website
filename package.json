@@ -9,18 +9,21 @@
     "generate": "bun run sync:all && nuxt generate",
     "build:ci": "nuxt build",
     "preview": "nuxt preview",
-    "sync:all": "bun run sync:spec && bun run sync:roles && bun run sync:examples && bun run gen:llms && bun run gen:sitemap",
+    "sync:all": "bun run sync:spec && bun run sync:roles && bun run gen:changelog && bun run gen:blog && bun run gen:llms && bun run gen:sitemap",
     "sync:roles": "bun scripts/sync-roles.ts",
-    "sync:examples": "bun scripts/sync-examples.ts",
     "gen:llms": "bun scripts/gen-llms.ts",
+    "gen:changelog": "bun scripts/gen-changelog-feed.ts",
+    "gen:blog": "bun scripts/gen-blog.ts",
+    "gen:release": "bun scripts/gen-release.ts",
     "gen:sitemap": "bun scripts/gen-sitemap.ts",
     "sync:spec": "cp ../core/spec/spec.json lib/spec.json",
     "sync:spec:check": "cp ../core/spec/spec.json lib/spec.json && git diff --exit-code lib/spec.json"
   },
   "dependencies": {
     "@codemirror/lang-xml": "^6.1.0",
-    "@dotgui/embed": "^0.2.0",
-    "@dotgui/kit": "^0.2.1",
+    "@dotgui/embed": "^0.4.0",
+    "@dotgui/kit": "^0.4.2",
+    "@dotgui/render": "^0.4.2",
     "@panzoom/panzoom": "^4.6.2",
     "codemirror": "^6.0.2",
     "commander": "^13.1.0",
@@ -29,6 +32,7 @@
     "xml-formatter": "^3.7.0"
   },
   "devDependencies": {
-    "nuxt": "^3.13.0"
+    "nuxt": "^3.13.0",
+    "yaml": "^2"
   }
 }

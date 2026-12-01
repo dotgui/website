@@ -5,8 +5,10 @@
       <h1 class="doc-title">Render .gui files anywhere in the browser</h1>
       <p class="doc-desc">
         <strong>@dotgui/embed</strong> renders <code>.gui</code> files on any website with one
-        CDN script and one element  <code>&lt;gui-embed&gt;</code>. It is a thin layer over
-        the kit's renderer with <strong>zero dependencies</strong> for the consumer: no
+        CDN script and one element  <code>&lt;gui-embed&gt;</code>. It is a thin player over
+        <code>@dotgui/render</code>'s <code>&lt;gui-canvas&gt;</code>: the native .gui renderer,
+        written in Rust and compiled to WebAssembly, so a file looks the same here as in the
+        CLI and an agent's preview. <strong>Zero dependencies</strong> for the consumer: no
         build step, no framework, no install.
       </p>
     </header>
@@ -16,8 +18,11 @@
       <p class="cat-lead">One script, one element.</p>
       <DocCode :code="quickCode" lang="html" />
       <p class="cat-note">
-        A <code>src</code> file is fetched, unzipped, its assets resolved to
-        <code>blob:</code> URLs, and rendered. Inline markup lives in a
+        A <code>src</code> file is fetched and drawn by the renderer, package assets and all.
+        Google fonts and remote images load directly; system fonts a page cannot see fall
+        back to the bundled Inter. A transparent layer of the file's text, image
+        <code>alt</code>s and <code>role=</code>s sits over the canvas, so screen readers,
+        find-in-page and search engines read what it shows. Inline markup lives in a
         <code>&lt;script type="application/gui"&gt;</code> because script content is raw text
         the HTML parser never touches  a full <code>.gui</code> survives verbatim, including
         tags that collide with HTML void elements like <code>&lt;col&gt;</code> and
@@ -86,10 +91,13 @@ const quickCode = `<script src="https://unpkg.com/@dotgui/embed"><\/script>
 </gui-embed>`
 
 const moduleCode = `import { install } from '@dotgui/embed'
-install() // registers <gui-embed>`
+install() // registers <gui-embed> (and <gui-canvas>)
+
+// el.canvas is the <gui-canvas> inside: modes, mode, source,
+// nodeAt, bounds, and the 'render' and 'error' events`
 
 const attrs = [
-  { name: 'zoom', default: 'on', effect: 'Scroll/pinch zoom, drag-pan, and a “Fit” reset button.' },
+  { name: 'zoom', default: 'on', effect: 'Pinch or ⌘/ctrl + wheel to zoom, drag to pan, double-click or “Fit” to reset.' },
   { name: 'grid', default: 'on', effect: 'Dot-grid canvas background  the dotgui surface.' },
   { name: 'download', default: 'off', effect: 'Download the .gui file.' },
   { name: 'copy', default: 'off', effect: 'Copy the markup to the clipboard.' },
@@ -115,7 +123,7 @@ const navGroups = [
 const faq = [
   {
     q: 'Do I need a build step or framework to use @dotgui/embed?',
-    a: 'No. One CDN script tag registers the <gui-embed> element and bundles everything  the kit renderer, parser, package reader, pan/zoom, and unzip  into a single self-contained file with zero dependencies for the consumer.'
+    a: 'No. One CDN script tag registers the <gui-embed> element and brings the renderer with it: the WebAssembly module runs in a worker shared by every embed on the page. Nothing to install, configure or build. If you bundle it yourself, set config.workerUrl to where render-worker.js is served.'
   },
   {
     q: 'Why does inline markup sit inside <script type="application/gui">?',
@@ -134,14 +142,14 @@ const faq = [
 usePageSeo({
   path: '/embed',
   title: '@dotgui/embed  render .gui files on any website',
-  description: 'Embed .gui files in any web page with one CDN script and a <gui-embed> element. Zero dependencies, inline or external files, SVG-like sizing, and optional zoom, download, copy, and mode-switch controls.'
+  description: 'Embed .gui files in any web page with one CDN script and a <gui-embed> element, drawn by the native .gui renderer as WebAssembly. Zero dependencies, inline or external files, SVG-like sizing, accessible text, and optional zoom, download, copy, and mode-switch controls.'
 })
 
 useProductSchema({
   path: '/embed',
   name: '@dotgui/embed',
   crumb: 'embed',
-  description: 'A zero-dependency browser library that renders .gui files anywhere via a <gui-embed> custom element  one CDN script over the @dotgui/kit renderer.',
+  description: 'A zero-dependency browser library that draws .gui files anywhere via a <gui-embed> custom element  one CDN script over @dotgui/render, the native renderer compiled to WebAssembly.',
   faq
 })
 </script>

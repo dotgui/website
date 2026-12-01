@@ -1,0 +1,51 @@
+# Keep public/release.json (the site's release banner) up to date.
+#
+# Twice a day, read the newest GitHub Release across the dotgui repos and save
+# it with scripts/gen-release.ts. The file is committed only when it changes,
+# and that commit is what redeploys the site on Netlify. Visitors read the saved
+# file; they never call GitHub.
+#
+# A package repo's release workflow can also announce immediately by sending a
+# repository_dispatch event of type "release-published" to dotgui/website.
+name: Release banner
+
+on:
+  schedule:
+    - cron: '0 8,20 * * *'   # 12:00 and 00:00 in Dubai (UTC+4)
+  workflow_dispatch:
+  repository_dispatch:
+    types: [release-published]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-banner
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: oven-sh/setup-bun@v2
+
+      - name: Save the newest release
+        run: bun scripts/gen-release.ts
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Commit if it changed
+        run: |
+          if git diff --quiet -- public/release.json; then
+            echo "No new release."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/release.json
+          git commit -m "Release banner: $(jq -r '.announcement.title // "none"' public/release.json)"
+          git push origin HEAD:main

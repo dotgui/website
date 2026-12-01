@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url'
 import { specSlugs } from '../lib/spec-data'
 import { kitModules } from '../lib/kit-data'
 import { guideEntries as guides } from '../lib/guides-data'
-import { examples } from '../lib/examples-data'
+import { changelogUpdated } from '../lib/changelog-data'
+import { blogPosts, blogUpdated } from '../lib/blog-data'
 import { SITE_URL, canonicalPath } from '../utils/site-url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -22,11 +23,7 @@ const out = join(here, '../public/sitemap.xml')
 // Guides carry their own per-entry dateModified and use that instead. Keep
 // lastmod accurate — Bing discounts sitemaps whose lastmod changes on every
 // deploy without a real content change.
-const SITE_UPDATED = '2026-07-07'
-
-// When the examples library was published — a real freshness date so crawlers
-// treat these URLs as newly added. Bump when the library changes materially.
-const EXAMPLES_ADDED = '2026-07-22'
+const SITE_UPDATED = '2026-12-01'
 
 interface Entry { loc: string; changefreq: string; priority: string; lastmod: string }
 
@@ -38,6 +35,8 @@ const staticTop: Entry[] = [
   { loc: '/embed', changefreq: 'monthly', priority: '0.9', lastmod: SITE_UPDATED },
   { loc: '/figma', changefreq: 'monthly', priority: '0.9', lastmod: SITE_UPDATED },
   { loc: '/guides', changefreq: 'weekly', priority: '0.9', lastmod: SITE_UPDATED },
+  { loc: '/blog', changefreq: 'weekly', priority: '0.8', lastmod: blogUpdated },
+  { loc: '/changelog', changefreq: 'weekly', priority: '0.8', lastmod: changelogUpdated },
   { loc: '/faq', changefreq: 'monthly', priority: '0.8', lastmod: SITE_UPDATED },
   { loc: '/spec/roles', changefreq: 'monthly', priority: '0.8', lastmod: SITE_UPDATED },
   { loc: '/spec/quality', changefreq: 'monthly', priority: '0.8', lastmod: SITE_UPDATED },
@@ -56,14 +55,11 @@ const guideEntries: Entry[] = guides.map(g => ({
   loc: `/guides/${g.slug}`, changefreq: 'monthly', priority: '0.8', lastmod: g.dateModified
 }))
 
-const examplesTop: Entry[] = [
-  { loc: '/examples', changefreq: 'weekly', priority: '0.8', lastmod: EXAMPLES_ADDED }
-]
-const exampleEntries: Entry[] = examples.map(e => ({
-  loc: `/examples/${e.slug}`, changefreq: 'monthly', priority: '0.7', lastmod: EXAMPLES_ADDED
+const blogEntries: Entry[] = blogPosts.map(p => ({
+  loc: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.8', lastmod: p.updated ?? p.date
 }))
 
-const all = [...staticTop, ...specEntries, ...kitEntries, ...guideEntries, ...examplesTop, ...exampleEntries]
+const all = [...staticTop, ...specEntries, ...kitEntries, ...guideEntries, ...blogEntries]
 
 const xml = [
   '<?xml version="1.0" encoding="UTF-8"?>',

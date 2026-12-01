@@ -14,12 +14,14 @@
 set -e
 
 # Only run when a source that feeds the generators is staged.
-if ! git diff --cached --name-only | grep -qE '^(lib/(guides-data|spec-data|kit-data|examples-data)\.ts|scripts/gen-(sitemap|llms)\.ts|utils/site-url\.ts|public/pricing\.md)$'; then
+if ! git diff --cached --name-only | grep -qE '^(content/blog/.*\.md|lib/(guides-data|spec-data|kit-data|changelog-data|blog-data|blog-markdown)\.ts|scripts/gen-(sitemap|llms|changelog-feed|blog)\.ts|utils/site-url\.ts|public/pricing\.md)$'; then
   exit 0
 fi
 
 echo "pre-commit: regenerating sitemap + llms (source changed)…"
+bun run gen:changelog
+bun run gen:blog
 bun run gen:sitemap
 bun run gen:llms
-git add public/sitemap.xml public/llms.txt public/llms-full.txt
+git add public/sitemap.xml public/llms.txt public/llms-full.txt public/changelog.xml public/changelog.md public/blog.xml public/blog.md lib/blog.json
 echo "pre-commit: derived files updated and staged."

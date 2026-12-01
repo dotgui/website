@@ -1,7 +1,7 @@
 <template>
   <SpecShell>
     <header class="spec-header">
-      <p class="spec-header-eyebrow">dotgui v0.2</p>
+      <p class="spec-header-eyebrow">dotgui v{{ formatVersion }}</p>
       <h1 class="spec-header-title">Spec Reference</h1>
       <p class="spec-header-desc">Every tag, property, and convention in the dotgui format. Pick an item from the sidebar  or a card below  to open its full reference. Beyond the elements, the spec also defines the <NuxtLink to="/spec/roles">role vocabulary</NuxtLink> (53 recognized UI structures that make files self-describing) and the <NuxtLink to="/spec/quality">CCAC quality model</NuxtLink>.</p>
     </header>
@@ -28,7 +28,7 @@
 </template>
 
 <script setup lang="ts">
-import { specEntries, specCategoryOrder, specDisplayName, specKind } from '~/lib/spec-data'
+import { specEntries, specCategoryOrder, specDisplayName, specKind, formatVersion } from '~/lib/spec-data'
 
 const displayName = specDisplayName
 const kind = specKind

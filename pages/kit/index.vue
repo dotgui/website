@@ -5,7 +5,7 @@
       <h1 class="kit-title">The reference engine for the .gui format</h1>
       <p class="kit-desc">
         <strong>@dotgui/kit</strong> takes a <code>.gui</code> file through its entire life 
-        parse, validate, render, score  in one package, behind one version. It is a pure,
+        parse, validate, lint, score, edit, diff, package  in one package, behind one version. It is a pure,
         deterministic library: same input, same output, <strong>zero AI</strong>. If the
         format's meaning depends on it, it lives here.
       </p>
@@ -20,8 +20,9 @@
       <p class="cat-lead">
         The write path is <em>author → validate → pack</em>. Validation is the one hard
         check  illegal markup can't be saved as a real <code>.gui</code>. Everything else
-        is à la carte: render when you want pixels, score when you want a quality report.
-        The read path is just as short  <em>parse → render</em>.
+        is à la carte: rasterize when you want pixels, score when you want a quality report.
+        To draw a file live in a page, use <NuxtLink to="/embed">@dotgui/embed</NuxtLink> or
+        <a href="https://www.npmjs.com/package/@dotgui/render">@dotgui/render</a>, the native renderer.
       </p>
       <DocCode :code="lifecycleCode" lang="ts" />
     </section>
@@ -30,7 +31,7 @@
       <h2 class="cat-label">Modules</h2>
       <p class="cat-lead">
         The root export is just the canonical types. Behaviour lives in subpath exports, so a
-        consumer only bundles what it imports  pull the parser without the renderer. Open any
+        consumer only bundles what it imports  pull the parser without the WASM renderer. Open any
         module for its API and examples.
       </p>
       <div class="cat-grid">
@@ -46,8 +47,8 @@
       <p class="cat-note">
         The <strong>optimizer</strong> (Clean's diff signal) is injected  pass it into
         <code>score</code> or Clean reports NA, never faked. The <strong>rasterizer</strong>
-        ships a light <code>puppeteer-core</code> default; opt into full
-        <code>puppeteer</code> for a bundled Chromium.
+        draws with <code>@dotgui/render</code>, the native renderer as WebAssembly: no
+        browser to install, the same pixels on every machine.
       </p>
     </section>
 
@@ -79,16 +80,16 @@
 <script setup lang="ts">
 import { kitModules } from '~/lib/kit-data'
 
-const version = '0.2.1'
+const version = '0.4.2'
 
 const lifecycleCode = `import { validate } from '@dotgui/kit/validate'
 import { pack } from '@dotgui/kit/package'
-import { render } from '@dotgui/kit/render'
+import { rasterize } from '@dotgui/kit/rasterize'
 
-const errors = validate(markup)        // the only required step
+const errors = validate(markup)          // the only required step
 if (!errors.length) {
-  const file = await pack({ markup })  // → .gui bytes (+ preview.webp)
-  const dom  = render(markup)          // → live DOM, one call
+  const file = await pack({ markup })    // → .gui bytes (+ preview.webp)
+  const { image } = await rasterize(pkg) // → PNG/WebP, no browser
 }`
 
 const faq = [
@@ -101,26 +102,26 @@ const faq = [
     a: 'Yes  and it is the only required step. The minimal path is valid markup → zip. Render, lint, score, and preview are optional capabilities, not gates.'
   },
   {
-    q: 'Can I use just the parser or just the renderer?',
-    a: 'Yes. Each capability is a subpath export (@dotgui/kit/parser, /render, /validate, …), so bundlers tree-shake everything you don\'t import. The parser and linter are DOM-free and run in any JavaScript environment.'
+    q: 'Can I use just the parser or just the validator?',
+    a: 'Yes. Each capability is a subpath export (@dotgui/kit/parser, /validate, /edit, …), so bundlers tree-shake everything you don\'t import. The parser and linter are DOM-free and run in any JavaScript environment.'
   },
   {
     q: 'How is the preview.webp thumbnail generated?',
-    a: 'pack() renders the file to HTML and rasterizes it with puppeteer-core driving a system Chromium  a light install with no bundled browser. If no browser is found, packing still succeeds with a placeholder preview and a console error explaining the fix.'
+    a: 'pack() draws the file with @dotgui/render, the native renderer compiled to WebAssembly, so there is no browser to install and every machine gets the same pixels. If the preview cannot be drawn, packing still succeeds with a placeholder preview and a console warning.'
   }
 ]
 
 usePageSeo({
   path: '/kit',
   title: '@dotgui/kit  the reference engine for the .gui format',
-  description: '@dotgui/kit is the deterministic engine for .gui files: parser, validator, HTML renderer, CCAC scorer, linter, autofix, packager, and rasterizer  9 modules in one package, zero AI, tree-shakeable subpath exports.'
+  description: '@dotgui/kit is the deterministic engine for .gui files: parser, validator, CCAC scorer, linter, autofix, packager, rasterizer, editor, and differ  10 modules in one package, zero AI, tree-shakeable subpath exports.'
 })
 
 useProductSchema({
   path: '/kit',
   name: '@dotgui/kit',
   crumb: 'kit',
-  description: 'The reference engine for the .gui format  parse, validate, render, lint, score, and package .gui files with one deterministic, zero-AI library.',
+  description: 'The reference engine for the .gui format  parse, validate, lint, score, edit, diff, and package .gui files with one deterministic, zero-AI library.',
   faq
 })
 </script>
