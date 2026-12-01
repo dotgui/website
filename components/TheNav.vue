@@ -17,6 +17,7 @@
       <div id="nav-links" class="nav-links">
         <NuxtLink to="/spec" @click="close">Spec</NuxtLink>
         <NuxtLink to="/guides" @click="close">Guides</NuxtLink>
+        <NuxtLink to="/blog" @click="close">Blog</NuxtLink>
         <NuxtLink to="/changelog" @click="close">Changelog</NuxtLink>
 
         <!-- Tools: the products built on the format. A group, so new ones

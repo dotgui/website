@@ -13,6 +13,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { guideEntries, type GuideBlock, type GuideEntry } from '../lib/guides-data'
 import { changelogEntries } from '../lib/changelog-data'
+import { blogPosts } from '../lib/blog-data'
 import { canonicalUrl, SITE_URL } from '../utils/site-url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -92,6 +93,11 @@ Key facts:
 - [@dotgui/embed](${canonicalUrl('/embed')}): draw .gui files on any website with one CDN script, over @dotgui/render
 - [Figma plugin](${canonicalUrl('/figma')}): export any Figma layer as a .gui file
 
+## Blog
+
+- [Blog](${canonicalUrl('/blog')}): launches, decisions and the people building on .gui ([markdown](${SITE_URL}/blog.md), [RSS](${SITE_URL}/blog.xml))
+${blogPosts.map(p => `- ${p.date}: [${p.title}](${canonicalUrl(`/blog/${p.slug}`)}): ${p.dek}`).join('\n')}
+
 ## Changelog
 
 - [Changelog](${canonicalUrl('/changelog')}): what shipped in the format and its tools, newest first ([markdown](${SITE_URL}/changelog.md), [RSS](${SITE_URL}/changelog.xml))
@@ -127,6 +133,7 @@ const sections: [string, string][] = [
   ['@dotgui/kit  the reference engine', read('kit/README.md')],
   ['@dotgui/cli  the command-line toolchain', read('cli/README.md')],
   ['@dotgui/embed  render .gui in the browser', read('embed/README.md')],
+  ['Blog', readPublic('blog.md').replace(/^# .*\n/, '')],
   ['Changelog', readPublic('changelog.md').replace(/^# .*\n/, '')],
   ['Guides  comparisons and best practices', guideEntries.map(guideToMd).join('\n---\n\n')]
 ]

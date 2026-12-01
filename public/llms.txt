@@ -28,6 +28,12 @@ Key facts:
 - [@dotgui/embed](https://dotgui.org/embed/): draw .gui files on any website with one CDN script, over @dotgui/render
 - [Figma plugin](https://dotgui.org/figma/): export any Figma layer as a .gui file
 
+## Blog
+
+- [Blog](https://dotgui.org/blog/): launches, decisions and the people building on .gui ([markdown](https://dotgui.org/blog.md), [RSS](https://dotgui.org/blog.xml))
+- 2026-11-24: [One renderer](https://dotgui.org/blog/one-renderer/): Until November, a .gui file could look slightly different depending on which tool drew it. Now every tool draws with the same Rust renderer, and we deleted the other one.
+- 2026-10-30: [Design systems in a file: libraries in .gui 0.4](https://dotgui.org/blog/libraries/): A screen is rarely alone. The 0.4 chapter lets a .gui package carry a design system, split it across files, explain what each part is for, and borrow one from another package.
+
 ## Changelog
 
 - [Changelog](https://dotgui.org/changelog/): what shipped in the format and its tools, newest first ([markdown](https://dotgui.org/changelog.md), [RSS](https://dotgui.org/changelog.xml))

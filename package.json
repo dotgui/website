@@ -9,10 +9,11 @@
     "generate": "bun run sync:all && nuxt generate",
     "build:ci": "nuxt build",
     "preview": "nuxt preview",
-    "sync:all": "bun run sync:spec && bun run sync:roles && bun run gen:changelog && bun run gen:llms && bun run gen:sitemap",
+    "sync:all": "bun run sync:spec && bun run sync:roles && bun run gen:changelog && bun run gen:blog && bun run gen:llms && bun run gen:sitemap",
     "sync:roles": "bun scripts/sync-roles.ts",
     "gen:llms": "bun scripts/gen-llms.ts",
     "gen:changelog": "bun scripts/gen-changelog-feed.ts",
+    "gen:blog": "bun scripts/gen-blog.ts",
     "gen:sitemap": "bun scripts/gen-sitemap.ts",
     "sync:spec": "cp ../core/spec/spec.json lib/spec.json",
     "sync:spec:check": "cp ../core/spec/spec.json lib/spec.json && git diff --exit-code lib/spec.json"
@@ -30,6 +31,7 @@
     "xml-formatter": "^3.7.0"
   },
   "devDependencies": {
-    "nuxt": "^3.13.0"
+    "nuxt": "^3.13.0",
+    "yaml": "^2"
   }
 }

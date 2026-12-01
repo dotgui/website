@@ -12,6 +12,7 @@ import { specSlugs } from '../lib/spec-data'
 import { kitModules } from '../lib/kit-data'
 import { guideEntries as guides } from '../lib/guides-data'
 import { changelogUpdated } from '../lib/changelog-data'
+import { blogPosts, blogUpdated } from '../lib/blog-data'
 import { SITE_URL, canonicalPath } from '../utils/site-url'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -34,6 +35,7 @@ const staticTop: Entry[] = [
   { loc: '/embed', changefreq: 'monthly', priority: '0.9', lastmod: SITE_UPDATED },
   { loc: '/figma', changefreq: 'monthly', priority: '0.9', lastmod: SITE_UPDATED },
   { loc: '/guides', changefreq: 'weekly', priority: '0.9', lastmod: SITE_UPDATED },
+  { loc: '/blog', changefreq: 'weekly', priority: '0.8', lastmod: blogUpdated },
   { loc: '/changelog', changefreq: 'weekly', priority: '0.8', lastmod: changelogUpdated },
   { loc: '/faq', changefreq: 'monthly', priority: '0.8', lastmod: SITE_UPDATED },
   { loc: '/spec/roles', changefreq: 'monthly', priority: '0.8', lastmod: SITE_UPDATED },
@@ -53,7 +55,11 @@ const guideEntries: Entry[] = guides.map(g => ({
   loc: `/guides/${g.slug}`, changefreq: 'monthly', priority: '0.8', lastmod: g.dateModified
 }))
 
-const all = [...staticTop, ...specEntries, ...kitEntries, ...guideEntries]
+const blogEntries: Entry[] = blogPosts.map(p => ({
+  loc: `/blog/${p.slug}`, changefreq: 'monthly', priority: '0.8', lastmod: p.updated ?? p.date
+}))
+
+const all = [...staticTop, ...specEntries, ...kitEntries, ...guideEntries, ...blogEntries]
 
 const xml = [
   '<?xml version="1.0" encoding="UTF-8"?>',

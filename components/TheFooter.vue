@@ -14,6 +14,7 @@
           <NuxtLink to="/playground">Playground</NuxtLink>
           <a href="https://gui.farm" target="_blank" rel="noopener">Examples on gui.farm ↗</a>
           <NuxtLink to="/faq">FAQ</NuxtLink>
+          <NuxtLink to="/blog">Blog</NuxtLink>
           <NuxtLink to="/changelog">Changelog</NuxtLink>
         </div>
         <div class="footer-col">
@@ -33,6 +34,7 @@
           <p class="footer-col-label">Machine-readable</p>
           <a href="/llms.txt">llms.txt</a>
           <a href="/llms-full.txt">llms-full.txt</a>
+          <a href="/blog.xml">Blog RSS</a>
           <a href="/changelog.xml">Changelog RSS</a>
           <a href="https://github.com/dotgui/core" target="_blank" rel="noopener">GitHub</a>
         </div>
